@@ -28,6 +28,7 @@
     <ClCompile Include="..\src\Effect.cpp" />
     <ClCompile Include="..\src\Encounter.cpp" />
     <ClCompile Include="..\src\main.cpp" />
+    <ClCompile Include="..\src\PoisonEffect.cpp" />
     <ClCompile Include="..\src\SaveManager.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -39,6 +40,7 @@
     <ClInclude Include="..\include\Character.h" />
     <ClInclude Include="..\include\Effect.h" />
     <ClInclude Include="..\include\Encounter.h" />
+    <ClInclude Include="..\include\PoisonEffect.h" />
     <ClInclude Include="..\include\SaveManager.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
