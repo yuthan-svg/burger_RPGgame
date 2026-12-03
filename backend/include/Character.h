@@ -16,7 +16,6 @@ private:
     int stamina;
     int maxStamina;
     int staminaRegen;
-    int block;
 
     std::vector<int> abillityIds;
     std::vector<std::unique_ptr<Effect>> activeEffects;
@@ -32,7 +31,6 @@ public:
     // Бойові дії
     void takeDamage(int amount);
     void heal(int amount);
-    void addBlock(int amount);
     
 
     // Ефекти та хід

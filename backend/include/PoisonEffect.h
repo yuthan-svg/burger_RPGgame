@@ -4,6 +4,6 @@
 class PoisonEffect : public Effect {
 public:
 	PoisonEffect(int power, float duration, float tickInterval);
-	void update(float dt, Character& target);
+	void update(float dt, Character& target) override;
 
 };

@@ -10,6 +10,9 @@ Effect::Effect(int power, float duration, float tickInterval)
     if (tickInterval <= 0.0f) {
         throw std::invalid_argument("Effect: tickInterval must be > 0");
     }
+    if (power <= 0) {
+        throw std::invalid_argument("Effect: power must be > 0");
+    }
 }
 
 bool Effect::isExpired() const {
