@@ -25,7 +25,7 @@ void Character::spendStamina(int amount) {
 	if (amount < 0) {
 		throw std::out_of_range("spendStamina: amount must be > 0");
 	}
-	stamina -= amount;
+	stamina = std::max(0, stamina - amount);
 }
 
 // Бойові дії
@@ -33,26 +33,36 @@ void Character::takeDamage(int amount) {
 	if (amount < 0) {
 		throw std::out_of_range("takeDamage: amount must be > 0");
 	}
-	hp -= amount;
+	hp = std::max(0, hp - amount);
 }
 
 void Character::heal(int amount) {
 	if (amount < 0) {
 		throw std::out_of_range("heal: amount must be > 0");
 	}
-	hp += amount;
+	hp = std::min(maxHp, hp + amount);
 }
-
-
 
 // Ефекти та хід
 void Character::addEffect(std::unique_ptr<Effect> effect) {
-	activeEffects.emplace_back(effect);
-	//дописати class effect тоді дописувати цей блок, додати id в векотр персонажа 
+	activeEffects.push_back(std::move(effect));
+	//Перевірити, чи вже є ефект того ж виду (Poison, Burn).
+	//Якщо є, оновити таймер : remaining скинути до нової тривалості.
+	//Якщо нема, push_back(std::move(effect)).
+	//дописати class effect тоді дописувати цей блок, додати id в векотр персонажа
+}
+void Character::startTurn() {
+	if (!isAlive()) {
+		return;
+	}
+
+	stamina = std::min(maxStamina, stamina + staminaRegen);
+
+	// Тут пізніше можна оновлювати ефекти та прибирати ті, у яких isExpired() == true
 }
 
 bool Character::isStunned() const {
-	// перевірити чи є ефектах на персонажові ефект stun
+	return false; // покашо поки нема ефекту stun
 }
 
 //Здібності
@@ -68,6 +78,10 @@ bool Character::learnAbility(int abilityId) {
 }
 
 //гетери
+const std::vector<int>& Character::getAbilityIds() const {
+	return abillityIds;
+}
+
 const std::string& Character::getName() const {
 	return name;
 }
