@@ -10,8 +10,8 @@ Character::Character(std::string name, int maxHp, int baseDamage, int maxStamina
 	baseDamage(baseDamage),
 	stamina(maxStamina),
 	maxStamina(maxStamina),
-	staminaRegen(staminaRegen),
-	block(0) {}
+	staminaRegen(staminaRegen)
+	{}
 
 // Стан та ресурси
 bool Character::isAlive() const {
@@ -43,12 +43,7 @@ void Character::heal(int amount) {
 	hp += amount;
 }
 
-void Character::addBlock(int amount) {
-	if (amount < 0) {
-		throw std::out_of_range("addBlock: amount must be > 0");
-	}
-	block += amount;
-}
+
 
 // Ефекти та хід
 void Character::addEffect(std::unique_ptr<Effect> effect) {
@@ -96,8 +91,3 @@ int Character::getStamina() const {
 int Character::getMaxStamina() const {
 	return maxStamina;
 }
-
-int Character::getBlock() const {
-	return block;
-}
-

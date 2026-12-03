@@ -49,5 +49,4 @@ public:
     int getBaseDamage() const;
     int getStamina() const;
     int getMaxStamina() const;
-    int getBlock() const;
 };
