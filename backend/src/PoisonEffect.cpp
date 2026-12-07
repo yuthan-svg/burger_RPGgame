@@ -8,7 +8,6 @@ PoisonEffect::PoisonEffect(int power, float duration, float tickInterval) :
 void PoisonEffect::update(float dt, Character& target) {
 	remaining -= dt;
 	accumulated += dt;
-	int maxSafe;
 	while (accumulated >= tickInterval) {
 		int maxSafe = target.getHp() - 1;
 		if (maxSafe > 0) {

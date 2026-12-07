@@ -41,6 +41,7 @@ public:
     // Здібності
     bool learnAbility(int abilityId);
     const std::vector<int>& getAbilityIds() const;
+    bool hasAbility(int abilityId) const;
 
     // Геттери для інтерфейсу та бою
    const std::string& getName() const;

@@ -5,6 +5,7 @@
 #include <stdexcept>
 #include "Abillity.h"
 #include "AttackAbillity.h"
+#include "HealthAbillity.h"
 
 class AbillityDatabase {
 private:

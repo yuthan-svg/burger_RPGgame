@@ -27,6 +27,7 @@
     <ClCompile Include="..\src\Character.cpp" />
     <ClCompile Include="..\src\Effect.cpp" />
     <ClCompile Include="..\src\Encounter.cpp" />
+    <ClCompile Include="..\src\HealthAbillity.cpp" />
     <ClCompile Include="..\src\main.cpp" />
     <ClCompile Include="..\src\PoisonEffect.cpp" />
     <ClCompile Include="..\src\SaveManager.cpp" />
@@ -40,6 +41,7 @@
     <ClInclude Include="..\include\Character.h" />
     <ClInclude Include="..\include\Effect.h" />
     <ClInclude Include="..\include\Encounter.h" />
+    <ClInclude Include="..\include\HealthAbillity.h" />
     <ClInclude Include="..\include\PoisonEffect.h" />
     <ClInclude Include="..\include\SaveManager.h" />
   </ItemGroup>

@@ -70,11 +70,15 @@ bool Character::learnAbility(int abilityId) {
 	if (abillityIds.size() >= MAX_ABILITIES || !AbillityDatabase::exists(abilityId)) {
 		return false;
 	}
-	if (std::find(abillityIds.begin(), abillityIds.end(), abilityId) != abillityIds.end()) {
+	if (hasAbility(abilityId)) {
 		return false;
 	}
 	abillityIds.push_back(abilityId);
 	return true;
+}
+
+bool Character::hasAbility(int abilityId) const {
+	return std::find(abillityIds.begin(), abillityIds.end(), abilityId) != abillityIds.end();
 }
 
 //гетери
