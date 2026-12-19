@@ -18,7 +18,7 @@
     <ClCompile Include="..\src\main.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\src\Abillity.cpp">
+    <ClCompile Include="..\src\Ability.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\src\Effect.cpp">
@@ -39,21 +39,21 @@
     <ClCompile Include="..\src\SaveManager.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\src\AbillityDatabase.cpp">
+    <ClCompile Include="..\src\AbilityDatabase.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\src\AttackAbillity.cpp">
+    <ClCompile Include="..\src\AttackAbility.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\src\PoisonEffect.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\src\HealthAbillity.cpp">
+    <ClCompile Include="..\src\HealthAbility.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="..\include\Abillity.h">
+    <ClInclude Include="..\include\Ability.h">
       <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="..\include\Effect.h">
@@ -74,16 +74,16 @@
     <ClInclude Include="..\include\SaveManager.h">
       <Filter>Source Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\AbillityDatabase.h">
+    <ClInclude Include="..\include\AbilityDatabase.h">
       <Filter>Source Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\AttackAbillity.h">
+    <ClInclude Include="..\include\AttackAbility.h">
       <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="..\include\PoisonEffect.h">
       <Filter>Source Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\HealthAbillity.h">
+    <ClInclude Include="..\include\HealthAbility.h">
       <Filter>Source Files</Filter>
     </ClInclude>
   </ItemGroup>

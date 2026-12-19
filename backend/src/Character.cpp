@@ -1,7 +1,7 @@
 #include "Character.h"
 #include <stdexcept>
 #include <algorithm>
-#include "AbillityDatabase.h"
+#include "AbilityDatabase.h"
 
 Character::Character(std::string name, int maxHp, int baseDamage, int maxStamina, int staminaRegen)
 	: name(std::move(name)),
@@ -17,7 +17,7 @@ Character::Character(std::string name, int maxHp, int baseDamage, int maxStamina
 bool Character::isAlive() const {
 	return hp > 0;
 }
-bool Character::canUse(const Abillity& ability) const {
+bool Character::canUse(const Ability& ability) const {
 	return stamina >= ability.getStaminaCost();
 }
 
@@ -67,23 +67,23 @@ bool Character::isStunned() const {
 
 //Здібності
 bool Character::learnAbility(int abilityId) {
-	if (abillityIds.size() >= MAX_ABILITIES || !AbillityDatabase::exists(abilityId)) {
+	if (abilityIds.size() >= MAX_ABILITIES || !AbilityDatabase::exists(abilityId)) {
 		return false;
 	}
 	if (hasAbility(abilityId)) {
 		return false;
 	}
-	abillityIds.push_back(abilityId);
+	abilityIds.push_back(abilityId);
 	return true;
 }
 
 bool Character::hasAbility(int abilityId) const {
-	return std::find(abillityIds.begin(), abillityIds.end(), abilityId) != abillityIds.end();
+	return std::find(abilityIds.begin(), abilityIds.end(), abilityId) != abilityIds.end();
 }
 
 //гетери
 const std::vector<int>& Character::getAbilityIds() const {
-	return abillityIds;
+	return abilityIds;
 }
 
 const std::string& Character::getName() const {

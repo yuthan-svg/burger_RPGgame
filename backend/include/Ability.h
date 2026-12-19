@@ -11,7 +11,7 @@ struct EffectInfo {
     float tickInterval;
 };
 
-class Abillity {
+class Ability {
 protected:
 	int id;
 	std::string name;
@@ -20,7 +20,7 @@ protected:
 	int staminaCost;
     std::vector<EffectInfo> appliedEffect;
 public:
-    Abillity(int id, std::string name, std::string word, int power, int staminaCost,  std::vector<EffectInfo> appliedEffect);
+    Ability(int id, std::string name, std::string word, int power, int staminaCost,  std::vector<EffectInfo> appliedEffect);
     //метод який просто виконує а не знімає ману і не перевіряє
     virtual void use(Character& user, Character& target) = 0; // тип повернення можна змінити на std::vector<структура, яка повертає як рядок даних шо ми зробили в методі>
     int getId() const;
@@ -29,7 +29,7 @@ public:
     int getStaminaCost() const;
     int getPower() const;
     const std::vector<EffectInfo>& getEffects() const;
-    virtual ~Abillity() = default;
+    virtual ~Ability() = default;
 };
 
 
