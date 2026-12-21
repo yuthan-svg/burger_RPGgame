@@ -2,32 +2,41 @@
 #include <string>
 #include <vector>
 #include <memory>
+#include "Effect.h"
+
 class Character;
 
-
 struct EffectInfo {
+    EffectType type;
     int power;
-    float duration;
-    float tickInterval;
+    int duration;
 };
 
 class Ability {
 protected:
-	int id;
-	std::string name;
-	std::string word;
-	int power;
-	int staminaCost;
+    int id;
+    std::string name;
+    std::string word;
+    int power;
+    int staminaCost;
+    float timeLimit;
     std::vector<EffectInfo> appliedEffect;
+
+    void applyEffectsTo(Character& target) const;
+
 public:
-    Ability(int id, std::string name, std::string word, int power, int staminaCost,  std::vector<EffectInfo> appliedEffect);
-    //метод який просто виконує а не знімає ману і не перевіряє
-    virtual void use(Character& user, Character& target) = 0; // тип повернення можна змінити на std::vector<структура, яка повертає як рядок даних шо ми зробили в методі>
+    Ability(int id, std::string name, std::string word, int power, int staminaCost,
+        float timeLimit, std::vector<EffectInfo> appliedEffect);
+
+    // Метод виконує дію здібності (перевірку і зняття стаміни робить Battle)
+    virtual void use(Character& user, Character& target) const = 0;
+
     int getId() const;
-    std::string getName() const;
-    std::string getWord() const;
+    const std::string& getName() const;
+    const std::string& getWord() const;
     int getStaminaCost() const;
     int getPower() const;
+    float getTimeLimit() const;
     const std::vector<EffectInfo>& getEffects() const;
     virtual ~Ability() = default;
 };

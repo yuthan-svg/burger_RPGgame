@@ -22,21 +22,23 @@ private:
 
 public:
     Character(std::string name, int maxHp, int baseDamage, int maxStamina, int staminaRegen);
+    virtual ~Character() = default;
 
     // Стан та ресурси
     bool isAlive() const;
     bool canUse(const Ability& ability) const;
     void spendStamina(int amount);
-        
+
     // Бойові дії
     void takeDamage(int amount);
     void heal(int amount);
-    
+    float getDamageMultiplier() const;
 
     // Ефекти та хід
     void addEffect(std::unique_ptr<Effect> effect);
     void startTurn();
     bool isStunned() const;
+    const std::vector<std::unique_ptr<Effect>>& getActiveEffects() const;
 
     // Здібності
     bool learnAbility(int abilityId);

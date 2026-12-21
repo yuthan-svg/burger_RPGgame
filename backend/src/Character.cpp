@@ -2,6 +2,7 @@
 #include <stdexcept>
 #include <algorithm>
 #include "AbilityDatabase.h"
+#include "PoisonEffect.h"
 
 Character::Character(std::string name, int maxHp, int baseDamage, int maxStamina, int staminaRegen)
 	: name(std::move(name)),
@@ -23,7 +24,7 @@ bool Character::canUse(const Ability& ability) const {
 
 void Character::spendStamina(int amount) {
 	if (amount < 0) {
-		throw std::out_of_range("spendStamina: amount must be > 0");
+		throw std::invalid_argument("spendStamina: amount must be >= 0");
 	}
 	stamina = std::max(0, stamina - amount);
 }
@@ -31,26 +32,47 @@ void Character::spendStamina(int amount) {
 // Бойові дії
 void Character::takeDamage(int amount) {
 	if (amount < 0) {
-		throw std::out_of_range("takeDamage: amount must be > 0");
+		throw std::invalid_argument("takeDamage: amount must be >= 0");
 	}
 	hp = std::max(0, hp - amount);
 }
 
 void Character::heal(int amount) {
 	if (amount < 0) {
-		throw std::out_of_range("heal: amount must be > 0");
+		throw std::invalid_argument("heal: amount must be >= 0");
 	}
 	hp = std::min(maxHp, hp + amount);
 }
 
+float Character::getDamageMultiplier() const {
+	float multiplier = 1.0f;
+	for (const auto& effect : activeEffects) {
+		if (const auto* poison = dynamic_cast<const PoisonEffect*>(effect.get())) {
+			multiplier -= poison->getWeakness();
+		}
+	}
+	return std::max(0.2f, multiplier);
+}
+
 // Ефекти та хід
 void Character::addEffect(std::unique_ptr<Effect> effect) {
+	if (!effect) {
+		return;
+	}
+
+	for (auto& existing : activeEffects) {
+		if (existing->getType() == effect->getType()) {
+			existing->refresh(effect->getRemaining());
+			if (effect->getPower() > existing->getPower()) {
+				existing->setPower(effect->getPower());
+			}
+			return;
+		}
+	}
+
 	activeEffects.push_back(std::move(effect));
-	//Перевірити, чи вже є ефект того ж виду (Poison, Burn).
-	//Якщо є, оновити таймер : remaining скинути до нової тривалості.
-	//Якщо нема, push_back(std::move(effect)).
-	//дописати class effect тоді дописувати цей блок, додати id в векотр персонажа
 }
+
 void Character::startTurn() {
 	if (!isAlive()) {
 		return;
@@ -58,11 +80,26 @@ void Character::startTurn() {
 
 	stamina = std::min(maxStamina, stamina + staminaRegen);
 
-	// Тут пізніше можна оновлювати ефекти та прибирати ті, у яких isExpired() == true
+	for (auto& effect : activeEffects) {
+		effect->onTurnStart(*this);
+		if (!isAlive()) {
+			break;
+		}
+	}
+
+	activeEffects.erase(
+		std::remove_if(activeEffects.begin(), activeEffects.end(),
+			[](const std::unique_ptr<Effect>& e) { return e->isExpired(); }),
+		activeEffects.end()
+	);
 }
 
 bool Character::isStunned() const {
 	return false; // покашо поки нема ефекту stun
+}
+
+const std::vector<std::unique_ptr<Effect>>& Character::getActiveEffects() const {
+	return activeEffects;
 }
 
 //Здібності

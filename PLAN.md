@@ -9,7 +9,7 @@
   - **Що робимо:** перевести `Effect` з секунд на ходи, додати `EffectType`, `dependenceOnPower()`, `setPower()`, реалізувати `PoisonEffect` (`damage` + `weakness`) і `BurnEffect` (`damage`).
   - **Як перевіряється:** код компілюється без циклічних інклудів; `PoisonEffect` не добиває нижче 1 HP і рахує `weakness`, `BurnEffect` добиває до 0 HP.
 
-- [ ] **Задача 2: Зв'язка `EffectFactory` -> `Ability` -> `Character`**
+- [x] **Задача 2: Зв'язка `EffectFactory` -> `Ability` -> `Character`**
   - **Залежить від:** Задача 1.
   - **Що робимо:** оновити `EffectInfo` (`type`, `power`, `duration`), додати `timeLimit` і `applyEffectsTo()` в `Ability`, створити `EffectFactory`, доробити `Character::addEffect()`, `startTurn()`, `getDamageMultiplier()`, наповнити `AbilityDatabase` 4 тестовими здібностями.
   - **Як перевіряється:** здібність `hot sauce` / `wasabi` реально накладає ефект на ворога; повторне накладання оновлює таймер замість дублювання; `startTurn()` тікає і видаляє завершені ефекти; `weakness` зменшує урон отруєного персонажа.
