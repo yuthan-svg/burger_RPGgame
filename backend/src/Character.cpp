@@ -86,11 +86,11 @@ void Character::startTurn() {
 			break;
 		}
 	}
-
+	
 	activeEffects.erase(
 		std::remove_if(activeEffects.begin(), activeEffects.end(),
 			[](const std::unique_ptr<Effect>& e) { return e->isExpired(); }),
-		activeEffects.end()
+		activeEffects.end()	
 	);
 }
 

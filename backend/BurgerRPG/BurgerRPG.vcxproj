@@ -27,6 +27,7 @@
     <ClCompile Include="..\src\Campaign.cpp" />
     <ClCompile Include="..\src\Character.cpp" />
     <ClCompile Include="..\src\Effect.cpp" />
+    <ClCompile Include="..\src\EffectFactory.cpp" />
     <ClCompile Include="..\src\Encounter.cpp" />
     <ClCompile Include="..\src\HealthAbility.cpp" />
     <ClCompile Include="..\src\main.cpp" />
@@ -42,6 +43,7 @@
     <ClInclude Include="..\include\Campaign.h" />
     <ClInclude Include="..\include\Character.h" />
     <ClInclude Include="..\include\Effect.h" />
+    <ClInclude Include="..\include\EffectFactory.h" />
     <ClInclude Include="..\include\Encounter.h" />
     <ClInclude Include="..\include\HealthAbility.h" />
     <ClInclude Include="..\include\PoisonEffect.h" />
