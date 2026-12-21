@@ -1,20 +1,23 @@
 #include "Effect.h"
 #include <stdexcept>
 
-Effect::Effect(int power, float duration, float tickInterval)
+Effect::Effect(int power, int duration)
     : power(power),
-    tickInterval(tickInterval),
-    remaining(duration),
-    accumulated(0.0f)
+    remaining(duration)
 {
-    if (tickInterval <= 0.0f) {
-        throw std::invalid_argument("Effect: tickInterval must be > 0");
-    }
-    if (power <= 0) {
-        throw std::invalid_argument("Effect: power must be > 0");
+    if (power < 0) {
+        throw std::invalid_argument("Effect: power must be > 0 or 0");
     }
 }
-
+void Effect::refresh(int newDuration) {
+    std::max(newDuration, remaining);
+}
+int Effect::getRemaining() const {
+    return remaining;
+}
+int Effect::getPower() const {
+    return power;
+}
 bool Effect::isExpired() const {
-    return remaining <= 0.0f;
+    return remaining <= 0;
 }

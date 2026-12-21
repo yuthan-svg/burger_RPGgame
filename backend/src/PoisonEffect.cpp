@@ -2,17 +2,17 @@
 #include "Character.h"
 #include <algorithm>
 
-PoisonEffect::PoisonEffect(int power, float duration, float tickInterval) :
-	Effect(power, duration, tickInterval) {}
+PoisonEffect::PoisonEffect(int power, int duration):
+	Effect(power, duration) {}
 
-void PoisonEffect::update(float dt, Character& target) {
-	remaining -= dt;
-	accumulated += dt;
-	while (accumulated >= tickInterval) {
+void PoisonEffect::onTurnStart(Character& target) {
+	remaining -= 1;
 		int maxSafe = target.getHp() - 1;
 		if (maxSafe > 0) {
 			target.takeDamage(std::min(maxSafe, power));
 		}
-		accumulated -= tickInterval;
-	}
+}
+
+EffectType PoisonEffect::getType() const{
+	return EffectType::Poison;
 }

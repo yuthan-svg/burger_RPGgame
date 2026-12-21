@@ -3,7 +3,7 @@
 
 class PoisonEffect : public Effect {
 public:
-	PoisonEffect(int power, float duration, float tickInterval);
-	void update(float dt, Character& target) override;
-
+	PoisonEffect(int power, int duration);
+	void onTurnStart(Character& target) override;
+	EffectType getType() const override;
 };
