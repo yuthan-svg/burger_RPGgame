@@ -1,6 +1,4 @@
 #include "PoisonEffect.h"
-#include "Character.h"
-#include <algorithm>
 
 PoisonEffect::PoisonEffect(int power, int duration):
 	Effect(power, duration) {}

@@ -1,5 +1,8 @@
 #pragma once
-#include <iostream>
+#include <algorithm>
+#include "Character.h"
+#include <stdexcept>
+
 class Character;
 
 enum class EffectType {
@@ -9,7 +12,7 @@ enum class EffectType {
 
 class Effect {
 protected:
-    int power;           // шкода за один удар
+    int power;
     int remaining;     // скільки секунд ще лишилось жити
 
 public:
@@ -18,9 +21,11 @@ public:
 
     // Кожен нащадок реалізує по-своєму
     virtual void onTurnStart(Character& target) = 0;
+    virtual void dependenceOnPower() = 0;
     virtual EffectType getType() const = 0;
     int getRemaining() const;
     int getPower() const;
     void refresh(int newDuration);
     bool isExpired() const;
+     // шо змінюється коли змінюєть power
 };

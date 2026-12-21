@@ -23,6 +23,7 @@
     <ClCompile Include="..\src\AbilityDatabase.cpp" />
     <ClCompile Include="..\src\AttackAbility.cpp" />
     <ClCompile Include="..\src\Battle.cpp" />
+    <ClCompile Include="..\src\BurnEffect.cpp" />
     <ClCompile Include="..\src\Campaign.cpp" />
     <ClCompile Include="..\src\Character.cpp" />
     <ClCompile Include="..\src\Effect.cpp" />
@@ -37,6 +38,7 @@
     <ClInclude Include="..\include\AbilityDatabase.h" />
     <ClInclude Include="..\include\AttackAbility.h" />
     <ClInclude Include="..\include\Battle.h" />
+    <ClInclude Include="..\include\BurnEffect.h" />
     <ClInclude Include="..\include\Campaign.h" />
     <ClInclude Include="..\include\Character.h" />
     <ClInclude Include="..\include\Effect.h" />
