@@ -9,7 +9,7 @@ void AbilityDatabase::init()
 		return;
 	}
 
-	add(std::make_unique<AttackAbility>(1, "attack", "attack", 10, 15, 4.0f, std::vector<EffectInfo>{}));
+	add(std::make_unique<AttackAbility>(1, "attack", "attack", 10, 0, 4.0f, std::vector<EffectInfo>{}));
 	add(std::make_unique<AttackAbility>(2, "hot sauce", "hot sauce", 8, 25, 5.0f,
 		std::vector<EffectInfo>{ { EffectType::Burn, 1, 3 } }));
 	add(std::make_unique<AttackAbility>(3, "wasabi", "wasabi", 6, 25, 4.5f,
@@ -26,7 +26,7 @@ const Ability& AbilityDatabase::getById(int id)
 	
 	return *(it->second);
 }
-
+// чи є здібність?
 bool AbilityDatabase::exists(int id) {
 	auto it = allAbility.find(id);
 	return it != allAbility.end() && it->second != nullptr;

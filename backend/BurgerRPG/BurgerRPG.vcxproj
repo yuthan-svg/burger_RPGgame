@@ -21,8 +21,10 @@
   <ItemGroup>
     <ClCompile Include="..\src\Ability.cpp" />
     <ClCompile Include="..\src\AbilityDatabase.cpp" />
+    <ClCompile Include="..\src\AIStrategy.cpp" />
     <ClCompile Include="..\src\AttackAbility.cpp" />
     <ClCompile Include="..\src\Battle.cpp" />
+    <ClCompile Include="..\src\BossAI.cpp" />
     <ClCompile Include="..\src\BurnEffect.cpp" />
     <ClCompile Include="..\src\Campaign.cpp" />
     <ClCompile Include="..\src\Character.cpp" />
@@ -33,12 +35,15 @@
     <ClCompile Include="..\src\main.cpp" />
     <ClCompile Include="..\src\PoisonEffect.cpp" />
     <ClCompile Include="..\src\SaveManager.cpp" />
+    <ClCompile Include="..\src\SimpleAI.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\include\Ability.h" />
     <ClInclude Include="..\include\AbilityDatabase.h" />
+    <ClInclude Include="..\include\AIStrategy.h" />
     <ClInclude Include="..\include\AttackAbility.h" />
     <ClInclude Include="..\include\Battle.h" />
+    <ClInclude Include="..\include\BossAI.h" />
     <ClInclude Include="..\include\BurnEffect.h" />
     <ClInclude Include="..\include\Campaign.h" />
     <ClInclude Include="..\include\Character.h" />
@@ -48,6 +53,7 @@
     <ClInclude Include="..\include\HealthAbility.h" />
     <ClInclude Include="..\include\PoisonEffect.h" />
     <ClInclude Include="..\include\SaveManager.h" />
+    <ClInclude Include="..\include\SimpleAI.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>18.0</VCProjectVersion>
