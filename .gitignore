@@ -75,3 +75,5 @@ Release/
 *.suo
 *.db
 *.opendb
+__pycache__/
+*.pyc
