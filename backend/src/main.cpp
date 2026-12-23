@@ -87,6 +87,7 @@ int main() {
     player.learnAbility(2); // hot sauce (Burn)
     player.learnAbility(3); // wasabi (Poison)
     player.learnAbility(4); // quick bite (Heal)
+    player.learnAbility(5); // mega smash (Ultimate - dynamic word)
 
     Character enemy = (mode == 2)
         ? Character("Hot-Dog Boss", 140, 10, 100, 25)
@@ -126,12 +127,15 @@ int main() {
         int chosenAbilityId = -1;
 
         while (chosenAbilityId == -1) {
-            std::cout << "\nChoose ability:\n";
+            std::cout << "\nChoose ability (round time: " << std::fixed << std::setprecision(1)
+                      << battle.getRoundTime() << "s):\n";
             for (size_t i = 0; i < abilityIds.size(); ++i) {
                 const Ability& ab = AbilityDatabase::getById(abilityIds[i]);
+                std::string turnWord = battle.getAbilityWordForTurn(ab.getId());
                 std::cout << "  " << (i + 1) << ". " << ab.getName()
-                          << " [cost: " << ab.getStaminaCost()
-                          << ", time: " << std::fixed << std::setprecision(1) << ab.getTimeLimit() << "s]\n";
+                          << " -> word: '" << turnWord << "'"
+                          << " [cost: " << ab.getStaminaCost() << "]"
+                          << (ab.hasDynamicWord() ? " [ULTIMATE]" : "") << "\n";
             }
             std::cout << "Enter number (1-" << abilityIds.size() << "): ";
 
@@ -160,8 +164,9 @@ int main() {
 
         // 3. Фаза друку здібності (бінарний успіх)
         const Ability& chosenAbility = AbilityDatabase::getById(chosenAbilityId);
+        std::string targetWord = battle.getAbilityWordForTurn(chosenAbilityId);
         std::cout << "\n>>> TYPE TO CAST (" << std::fixed << std::setprecision(1)
-                  << chosenAbility.getTimeLimit() << "s): " << chosenAbility.getWord() << "\n> ";
+                  << battle.getRoundTime() << "s): " << targetWord << "\n> ";
 
         auto tStart = std::chrono::steady_clock::now();
         std::string typed;
@@ -169,8 +174,8 @@ int main() {
         auto tEnd = std::chrono::steady_clock::now();
         float elapsed = std::chrono::duration<float>(tEnd - tStart).count();
 
-        bool exactMatch = (toLowerTrim(typed) == toLowerTrim(chosenAbility.getWord()));
-        bool inTime = (elapsed <= chosenAbility.getTimeLimit());
+        bool exactMatch = (toLowerTrim(typed) == toLowerTrim(targetWord));
+        bool inTime = (elapsed <= battle.getRoundTime());
         bool typingSucceeded = exactMatch && inTime;
 
         std::cout << "Elapsed: " << std::fixed << std::setprecision(2) << elapsed << "s | "

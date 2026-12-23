@@ -1,8 +1,8 @@
 # PROGRESS — Журнал прогресу та рішень
 
 ## Поточний стан
-- **Завершено:** Аудит архітектури + Задача 1 (покрокові ефекти) + Задача 2 (`EffectFactory`, `Ability`, `Character`, `AbilityDatabase`) + Задача 3 (`AIStrategy`, `WordBank`, `Battle`, консольний тест у `main.cpp`).
-- **Наступна задача:** Задача 4 (`CMakeLists.txt` + біндінги `pybind11` -> модуль `rpg_core.pyd`).
+- **Завершено:** Аудит архітектури + Задачі 1–3 (C++ ядро бою) + Задача 4 (`CMake` + `pybind11` -> `rpg_core.pyd`).
+- **Наступна задача:** Задача 5 (Бета фронтенду на Python / `pygame-ce` — Екран бою 1v1).
 
 ---
 
@@ -15,6 +15,7 @@
 4. **Інгредієнти:** окремий клас `Ingredient` (як спорядження/зброя для `HeroBurger`), що дає бонуси до статів, відкриває здібність боса і відповідає за візуальний шар.
 5. **Стек інтеграції та UI:** `CMake + pybind11` (C++ -> Python) + `pygame-ce` (десктопний фронтенд).
 6. **Базова атака без стаміни:** звичайна атака (`id = 1`, `"attack"`) коштує `0` стаміни, щоб ні гравець, ні бот не застрягали в пропусках ходу; `BossAI` також із шансом `20%` робить базову атаку для економії стаміни та варіативності.
+7. **Фіксований час раунду та змінні слова ультимейта:** тривалість раунду фіксована (`ROUND_TIME = 5.0f`); у `Ability` додано прапорець `hasDynamicWord()`, і на початку кожного ходу `Battle::startPlayerTurn()` генерує нове складне слово з `WordBank` (`Hard`) для ультимативних здібностей.
 
 ---
 
@@ -64,3 +65,13 @@
   - Повний покроковий цикл (`startPlayerTurn`, `executePlayerAbility`, `prepareEnemyTurn`, `resolveEnemyTurn`) без `std::cout` усередині `Battle` (повертає структури `DefensePrompt` і `TurnResult` для UI).
   - У `main.cpp` створено грабельний консольний бій 1v1 з вибором суперника (Моб або Бос) та реальним таймером через `std::chrono::steady_clock`.
 - **До чого це призвело:** C++ ядро бою повністю готове й грабельне в консолі; можна переходити до `CMake + pybind11` (Задача 4) та Python UI (Задача 5).
+
+### [Задача 4 — Завершено] Збірка `CMake` + біндінги `pybind11` (`rpg_core.pyd`)
+- **Оновлено [Battle.h](file:///d:/cursova/backend/include/Battle.h) і [Battle.cpp](file:///d:/cursova/backend/src/Battle.cpp):**
+  - Додано `skipFailedPlayerTurn()` для ситуації, коли 5-секундний таймер раунду вийшов без жодного введеного слова.
+- **Додано [bindings.cpp](file:///d:/cursova/backend/src/bindings.cpp):**
+  - Експортовано в модуль `rpg_core`: `EffectType`, `WordDifficulty`, `BattleState`, `EffectInfo`, `ActiveEffectInfo`, `CharacterConfig`, `DefensePrompt`, `TurnResult`, `Ability`, `AbilityDatabase`, `Character`, `WordBank`, `Battle` та фабричну функцію `create_battle(...)`.
+- **Додано [CMakeLists.txt](file:///d:/cursova/CMakeLists.txt), [build_and_test.bat](file:///d:/cursova/build_and_test.bat) та [test_binding.py](file:///d:/cursova/frontend/test_binding.py):**
+  - Зібрано 64-бітний модуль `frontend/rpg_core.cp315-win_amd64.pyd` (Visual Studio 18 2026 x64, Python 3.15.3, pybind11 3.1.0) та `rpg_console.exe`.
+  - Тест `test_binding.py` успішно підтвердив роботу зв'язки: передачу слів раунду (включно з динамічною ультою), накладання `BurnEffect` та відсотковий захист 75%.
+- **До чого це призвело:** місток C++ <-> Python повністю працює; проєкт готовий до створення 2D-інтерфейсу на `pygame-ce` (Задача 5 — Бета / MVP).

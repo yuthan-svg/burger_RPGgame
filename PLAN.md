@@ -23,7 +23,7 @@
 
 ### Етап 2. Зв'язка C++ і Python + Бета-версія (MVP)
 
-- [ ] **Задача 4: Збірка `CMake` + біндінги `pybind11`**
+- [x] **Задача 4: Збірка `CMake` + біндінги `pybind11`**
   - **Залежить від:** Задача 3.
   - **Що робимо:** створити `CMakeLists.txt` і `backend/src/bindings.cpp`, експортувати класи `Battle`, `Character`, `Ability`, `AbilityDatabase`, `TurnResult` у Python-модуль `rpg_core.pyd`.
   - **Як перевіряється:** команда `python -c "import rpg_core"` працює без помилок і дозволяє створити `Battle` з Python.

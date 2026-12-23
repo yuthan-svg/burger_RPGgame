@@ -1,4 +1,5 @@
 #pragma once
+#include <map>
 #include <memory>
 #include <string>
 #include "Character.h"
@@ -35,7 +36,7 @@ struct TurnResult {
 class Battle {
 private:
     static constexpr float MAX_PLAYER_BLOCK = 0.75f;
-    const float ROUND_TIME = 5;
+    static constexpr float ROUND_TIME = 5.0f;
 
     Character player;
     Character enemy;
@@ -47,6 +48,9 @@ private:
     int turnNumber;
     AIDecision pendingEnemyDecision;
     std::string pendingDefenseWord;
+    std::map<int, std::string> currentTurnWords;
+
+    void refreshPlayerTurnWords();
 
 public:
     Battle(Character player,
@@ -60,6 +64,7 @@ public:
 
     // 2. Виконання обраної здібності гравця
     TurnResult executePlayerAbility(int abilityId, bool typingSucceeded);
+    TurnResult skipFailedPlayerTurn();
 
     // 3. Підготовка ходу ворога (тіки ефектів ворога + вибір дії ШІ + слово для захисту)
     DefensePrompt prepareEnemyTurn();
@@ -73,5 +78,8 @@ public:
     const Character& getEnemy() const;
     BattleState getState() const;
     int getTurnNumber() const;
+    float getRoundTime() const;
+    const std::map<int, std::string>& getCurrentTurnWords() const;
+    std::string getAbilityWordForTurn(int abilityId) const;
     bool isFinished() const;
 };

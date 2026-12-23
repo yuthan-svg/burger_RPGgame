@@ -21,6 +21,7 @@
 *.so
 *.dylib
 *.dll
+*.pyd
 *.so.*
 
 # Fortran module files

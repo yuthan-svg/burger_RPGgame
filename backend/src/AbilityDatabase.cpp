@@ -15,6 +15,8 @@ void AbilityDatabase::init()
 	add(std::make_unique<AttackAbility>(3, "wasabi", "wasabi", 80, 25,
 		std::vector<EffectInfo>{ { EffectType::Poison, 1, 3 } }));
 	add(std::make_unique<HealthAbility>(4, "quick bite", "quick bite", 20, 20, std::vector<EffectInfo>{}));
+	add(std::make_unique<AttackAbility>(5, "mega smash", "mega smash", 30, 45,
+		std::vector<EffectInfo>{ { EffectType::Burn, 2, 2 } }, true));
 }
 
 const Ability& AbilityDatabase::getById(int id) 

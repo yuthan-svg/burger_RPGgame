@@ -6,13 +6,15 @@
 Ability::Ability(int id, std::string name,
     std::string word, int power,
     int staminaCost,
-    std::vector<EffectInfo> appliedEffect) :
+    std::vector<EffectInfo> appliedEffect,
+    bool dynamicWord) :
     id(id),
     name(std::move(name)),
     word(std::move(word)),
     power(power),
     staminaCost(staminaCost),
     timeLimit(TIME_LIMIT),
+    dynamicWord(dynamicWord),
     appliedEffect(std::move(appliedEffect))
 {
     if (staminaCost < 0) {
@@ -34,6 +36,7 @@ const std::string& Ability::getWord() const { return word; }
 int Ability::getStaminaCost() const { return staminaCost; }
 int Ability::getPower() const { return power; }
 float Ability::getTimeLimit() const { return timeLimit; }
+bool Ability::hasDynamicWord() const { return dynamicWord; }
 const std::vector<EffectInfo>& Ability::getEffects() const { return appliedEffect; }
 int Ability::getId() const { return id; }
 

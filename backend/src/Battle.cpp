@@ -56,6 +56,8 @@ TurnResult Battle::startPlayerTurn() {
 
     state = BattleState::PlayerTurn;
     result.state = state;
+    refreshPlayerTurnWords();
+
     if (effectDamage > 0) {
         result.message = player.getName() + " took " + std::to_string(effectDamage) +
                          " damage from active effects.";
@@ -91,7 +93,7 @@ TurnResult Battle::executePlayerAbility(int abilityId, bool typingSucceeded) {
         state = BattleState::EnemyTurn;
         result.success = false;
         result.state = state;
-        result.message = player.getName() + " failed to type '" + ability.getWord() + "' in time!";
+        result.message = player.getName() + " failed to type '" + getAbilityWordForTurn(abilityId) + "' in time!";
         return result;
     }
 
@@ -138,6 +140,21 @@ TurnResult Battle::executePlayerAbility(int abilityId, bool typingSucceeded) {
     return result;
 }
 
+TurnResult Battle::skipFailedPlayerTurn() {
+    TurnResult result;
+    if (isFinished()) {
+        result.state = state;
+        result.message = "Battle is already finished.";
+        return result;
+    }
+
+    state = BattleState::EnemyTurn;
+    result.success = false;
+    result.state = state;
+    result.message = player.getName() + " ran out of time and missed the turn!";
+    return result;
+}
+
 DefensePrompt Battle::prepareEnemyTurn() {
     DefensePrompt prompt;
     pendingEnemyDecision = { -1, false };
@@ -169,7 +186,7 @@ DefensePrompt Battle::prepareEnemyTurn() {
         pendingDefenseWord = wordBank.getRandomWord(defenseDifficulty);
         prompt.needsDefense = true;
         prompt.word = pendingDefenseWord;
-        /*prompt.timeLimit = WordBank::getTimeLimitForWord(pendingDefenseWord, defenseDifficulty);*/
+        prompt.timeLimit = ROUND_TIME;
         state = BattleState::WaitingDefense;
     } else {
         state = BattleState::EnemyTurn;
@@ -250,10 +267,41 @@ TurnResult Battle::resolveEnemyTurnWithWord(const std::string& typedWord) {
     return resolveEnemyTurn(ratio);
 }
 
+void Battle::refreshPlayerTurnWords() {
+    currentTurnWords.clear();
+    for (int id : player.getAbilityIds()) {
+        if (!AbilityDatabase::exists(id)) {
+            continue;
+        }
+        const Ability& ability = AbilityDatabase::getById(id);
+        if (ability.hasDynamicWord()) {
+            currentTurnWords[id] = wordBank.getRandomWord(WordDifficulty::Hard);
+        } else {
+            currentTurnWords[id] = ability.getWord();
+        }
+    }
+}
+
 const Character& Battle::getPlayer() const { return player; }
 const Character& Battle::getEnemy() const { return enemy; }
 BattleState Battle::getState() const { return state; }
 int Battle::getTurnNumber() const { return turnNumber; }
+float Battle::getRoundTime() const { return ROUND_TIME; }
+
+const std::map<int, std::string>& Battle::getCurrentTurnWords() const {
+    return currentTurnWords;
+}
+
+std::string Battle::getAbilityWordForTurn(int abilityId) const {
+    auto it = currentTurnWords.find(abilityId);
+    if (it != currentTurnWords.end()) {
+        return it->second;
+    }
+    if (AbilityDatabase::exists(abilityId)) {
+        return AbilityDatabase::getById(abilityId).getWord();
+    }
+    return "";
+}
 
 bool Battle::isFinished() const {
     return state == BattleState::Victory || state == BattleState::Defeat;
