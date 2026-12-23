@@ -1,8 +1,8 @@
 # PROGRESS — Журнал прогресу та рішень
 
 ## Поточний стан
-- **Завершено:** Аудит архітектури + Задача 1 (покрокові ефекти) + Задача 2 (`EffectFactory`, `Ability`, `Character`, `AbilityDatabase`).
-- **Наступна задача:** Задача 3 (`AIStrategy`, `WordBank`, `Battle` + консольний тест у `main.cpp`).
+- **Завершено:** Аудит архітектури + Задача 1 (покрокові ефекти) + Задача 2 (`EffectFactory`, `Ability`, `Character`, `AbilityDatabase`) + Задача 3 (`AIStrategy`, `WordBank`, `Battle`, консольний тест у `main.cpp`).
+- **Наступна задача:** Задача 4 (`CMakeLists.txt` + біндінги `pybind11` -> модуль `rpg_core.pyd`).
 
 ---
 
@@ -50,3 +50,17 @@
 - **Змінено [AbilityDatabase.h](file:///d:/cursova/backend/include/AbilityDatabase.h) і [AbilityDatabase.cpp](file:///d:/cursova/backend/src/AbilityDatabase.cpp):**
   - Додано захист від повторного виклику `init()` та 4 стартові здібності (`attack`, `hot sauce`, `wasabi`, `quick bite`).
 - **До чого це призвело:** здібності, фабрика ефектів і персонаж працюють як єдина система; усе готово для написання класу `Battle` та ШІ в Задачі 3.
+
+### [Задача 3 — Завершено] ШІ (`AIStrategy`), `WordBank`, клас `Battle` та консольний тест
+- **Додано [AIStrategy.h](file:///d:/cursova/backend/include/AIStrategy.h), [AIStrategy.cpp](file:///d:/cursova/backend/src/AIStrategy.cpp), [SimpleAI.h](file:///d:/cursova/backend/include/SimpleAI.h), [SimpleAI.cpp](file:///d:/cursova/backend/src/SimpleAI.cpp), [BossAI.h](file:///d:/cursova/backend/include/BossAI.h), [BossAI.cpp](file:///d:/cursova/backend/src/BossAI.cpp):**
+  - Реалізовано патерн Strategy для ШІ: спільні методи `getUsableAbilityIds()` і `findBasicAttackId()` (`BASIC_ATTACK_ID = 1`) винесено в базовий `AIStrategy`.
+  - `SimpleAI` (моб): 15% провал друку, 70%/30% вибір базової/спец-здібності, щит 20% на 10% блоку.
+  - `BossAI` (бос): лікується при HP <= 40%, 20% базова атака для економії стаміни, пріоритетно накладає відсутні ефекти, інакше найсильніша атака; щит 35% на 25% блоку.
+- **Додано [defense_words.txt](file:///d:/cursova/data/defense_words.txt), [WordBank.h](file:///d:/cursova/backend/include/WordBank.h), [WordBank.cpp](file:///d:/cursova/backend/src/WordBank.cpp):**
+  - 45 слів захисту на 3 рівні складності (`Easy`, `Medium`, `Hard`), запасний вбудований список, розрахунок таймера `getTimeLimitForWord()` і точності `calculateDefenseRatio()`.
+- **Оновлено [Ability.h](file:///d:/cursova/backend/include/Ability.h), [AttackAbility.h](file:///d:/cursova/backend/include/AttackAbility.h), [AttackAbility.cpp](file:///d:/cursova/backend/src/AttackAbility.cpp), [HealthAbility.h](file:///d:/cursova/backend/include/HealthAbility.h), [HealthAbility.cpp](file:///d:/cursova/backend/src/HealthAbility.cpp):**
+  - Додано параметр за замовчуванням `float damageReduction = 0.0f` у `Ability::use()` для відсоткового щита.
+- **Реалізовано [Battle.h](file:///d:/cursova/backend/include/Battle.h), [Battle.cpp](file:///d:/cursova/backend/src/Battle.cpp) та [main.cpp](file:///d:/cursova/backend/src/main.cpp):**
+  - Повний покроковий цикл (`startPlayerTurn`, `executePlayerAbility`, `prepareEnemyTurn`, `resolveEnemyTurn`) без `std::cout` усередині `Battle` (повертає структури `DefensePrompt` і `TurnResult` для UI).
+  - У `main.cpp` створено грабельний консольний бій 1v1 з вибором суперника (Моб або Бос) та реальним таймером через `std::chrono::steady_clock`.
+- **До чого це призвело:** C++ ядро бою повністю готове й грабельне в консолі; можна переходити до `CMake + pybind11` (Задача 4) та Python UI (Задача 5).

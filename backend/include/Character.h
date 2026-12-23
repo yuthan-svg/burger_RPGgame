@@ -23,6 +23,8 @@ private:
 public:
     Character(std::string name, int maxHp, int baseDamage, int maxStamina, int staminaRegen);
     virtual ~Character() = default;
+    Character(Character&&) noexcept = default;
+    Character& operator=(Character&&) noexcept = default;
 
     // Стан та ресурси
     bool isAlive() const;

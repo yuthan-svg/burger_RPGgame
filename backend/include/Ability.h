@@ -29,7 +29,7 @@ public:
         float timeLimit, std::vector<EffectInfo> appliedEffect);
 
     // Метод виконує дію здібності (перевірку і зняття стаміни робить Battle)
-    virtual void use(Character& user, Character& target) const = 0;
+    virtual void use(Character& user, Character& target, float damageReduction = 0.0f) const = 0;
 
     int getId() const;
     const std::string& getName() const;
