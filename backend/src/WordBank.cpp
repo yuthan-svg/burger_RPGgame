@@ -114,7 +114,7 @@ std::string WordBank::getRandomWord(WordDifficulty difficulty) {
     return lastWord;
 }
 
-float WordBank::getTimeLimitForWord(const std::string& word, WordDifficulty difficulty) {
+/* float WordBank::getTimeLimitForWord(const std::string& word, WordDifficulty difficulty) {
     float baseTime = 2.5f;
     float perChar = 0.35f;
 
@@ -135,7 +135,7 @@ float WordBank::getTimeLimitForWord(const std::string& word, WordDifficulty diff
 
     return baseTime + static_cast<float>(word.size()) * perChar;
 }
-
+*/
 float WordBank::calculateDefenseRatio(const std::string& targetWord, const std::string& typedWord) {
     std::string target = toLower(trim(targetWord));
     std::string typed = toLower(trim(typedWord));

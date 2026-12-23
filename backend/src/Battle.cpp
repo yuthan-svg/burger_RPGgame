@@ -21,7 +21,7 @@ Battle::Battle(Character player,
         throw std::invalid_argument("Battle: enemyAI cannot be null");
     }
 
-    // Пробуємо завантажити слова з переданого шляху або типових шляхів запуску з Visual Studio
+    // Пробуємо завантажити слова з переданого шляху
     if (!wordBank.loadFromFile(wordsFilePath)) {
         if (!wordBank.loadFromFile("../../data/defense_words.txt")) {
             wordBank.loadFromFile("../../../data/defense_words.txt");

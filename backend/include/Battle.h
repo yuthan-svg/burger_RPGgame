@@ -35,6 +35,7 @@ struct TurnResult {
 class Battle {
 private:
     static constexpr float MAX_PLAYER_BLOCK = 0.75f;
+    const float ROUND_TIME = 5;
 
     Character player;
     Character enemy;
@@ -57,7 +58,7 @@ public:
     // 1. Початок ходу гравця (реген стаміни + тіки ефектів гравця)
     TurnResult startPlayerTurn();
 
-    // 2. Виконання обраної здібності гравця (бінарний успіх друку)
+    // 2. Виконання обраної здібності гравця
     TurnResult executePlayerAbility(int abilityId, bool typingSucceeded);
 
     // 3. Підготовка ходу ворога (тіки ефектів ворога + вибір дії ШІ + слово для захисту)
