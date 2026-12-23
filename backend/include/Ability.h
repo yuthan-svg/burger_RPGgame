@@ -14,6 +14,7 @@ struct EffectInfo {
 
 class Ability {
 protected:
+    const float TIME_LIMIT = 5;
     int id;
     std::string name;
     std::string word;
@@ -21,12 +22,11 @@ protected:
     int staminaCost;
     float timeLimit;
     std::vector<EffectInfo> appliedEffect;
-
+    
     void applyEffectsTo(Character& target) const;
 
 public:
-    Ability(int id, std::string name, std::string word, int power, int staminaCost,
-        float timeLimit, std::vector<EffectInfo> appliedEffect);
+    Ability(int id, std::string name, std::string word, int power, int staminaCost,std::vector<EffectInfo> appliedEffect);
 
     // Метод виконує дію здібності (перевірку і зняття стаміни робить Battle)
     virtual void use(Character& user, Character& target, float damageReduction = 0.0f) const = 0;

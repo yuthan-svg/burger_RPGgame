@@ -5,14 +5,14 @@
 
 Ability::Ability(int id, std::string name,
     std::string word, int power,
-    int staminaCost, float timeLimit,
+    int staminaCost,
     std::vector<EffectInfo> appliedEffect) :
     id(id),
     name(std::move(name)),
     word(std::move(word)),
     power(power),
     staminaCost(staminaCost),
-    timeLimit(timeLimit),
+    timeLimit(TIME_LIMIT),
     appliedEffect(std::move(appliedEffect))
 {
     if (staminaCost < 0) {
