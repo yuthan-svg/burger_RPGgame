@@ -169,7 +169,7 @@ DefensePrompt Battle::prepareEnemyTurn() {
         pendingDefenseWord = wordBank.getRandomWord(defenseDifficulty);
         prompt.needsDefense = true;
         prompt.word = pendingDefenseWord;
-        prompt.timeLimit = WordBank::getTimeLimitForWord(pendingDefenseWord, defenseDifficulty);
+        /*prompt.timeLimit = WordBank::getTimeLimitForWord(pendingDefenseWord, defenseDifficulty);*/
         state = BattleState::WaitingDefense;
     } else {
         state = BattleState::EnemyTurn;

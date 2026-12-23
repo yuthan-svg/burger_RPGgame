@@ -9,12 +9,12 @@ void AbilityDatabase::init()
 		return;
 	}
 
-	add(std::make_unique<AttackAbility>(1, "attack", "attack", 10, 0, 4.0f, std::vector<EffectInfo>{}));
-	add(std::make_unique<AttackAbility>(2, "hot sauce", "hot sauce", 8, 25, 5.0f,
+	add(std::make_unique<AttackAbility>(1, "attack", "attack", 10, 0,  std::vector<EffectInfo>{}));
+	add(std::make_unique<AttackAbility>(2, "hot sauce", "hot sauce", 8, 25,
 		std::vector<EffectInfo>{ { EffectType::Burn, 1, 3 } }));
-	add(std::make_unique<AttackAbility>(3, "wasabi", "wasabi", 80, 25, 4.5f,
+	add(std::make_unique<AttackAbility>(3, "wasabi", "wasabi", 80, 25,
 		std::vector<EffectInfo>{ { EffectType::Poison, 1, 3 } }));
-	add(std::make_unique<HealthAbility>(4, "quick bite", "quick bite", 20, 20, 5.0f, std::vector<EffectInfo>{}));
+	add(std::make_unique<HealthAbility>(4, "quick bite", "quick bite", 20, 20, std::vector<EffectInfo>{}));
 }
 
 const Ability& AbilityDatabase::getById(int id) 

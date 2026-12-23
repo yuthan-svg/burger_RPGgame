@@ -26,6 +26,6 @@ public:
     bool loadFromFile(const std::string& filePath);
     std::string getRandomWord(WordDifficulty difficulty);
 
-    static float getTimeLimitForWord(const std::string& word, WordDifficulty difficulty);
+    /*static float getTimeLimitForWord(const std::string& word, WordDifficulty difficulty);*/
     static float calculateDefenseRatio(const std::string& targetWord, const std::string& typedWord);
 };
