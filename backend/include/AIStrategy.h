@@ -1,5 +1,6 @@
 #pragma once
 #include <random>
+#include <vector>
 
 class Character;
 
@@ -10,10 +11,13 @@ struct AIDecision {
 
 class AIStrategy {
 protected:
+    static const int BASIC_ATTACK_ID = 1;
     mutable std::mt19937 rng;
 
     int randomInt(int minVal, int maxVal) const;
     bool rollChance(int percent) const;
+    std::vector<int> getUsableAbilityIds(const Character& self) const;
+    int findBasicAttackId(const std::vector<int>& usableIds) const;
 
 public:
     AIStrategy();

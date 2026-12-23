@@ -15,16 +15,7 @@ bool BossAI::opponentHasEffect(const Character& opponent, EffectType type) const
 }
 
 AIDecision BossAI::chooseAction(const Character& self, const Character& opponent) const {
-    std::vector<int> usableIds;
-    for (int id : self.getAbilityIds()) {
-        if (!AbilityDatabase::exists(id)) {
-            continue;
-        }
-        const Ability& ability = AbilityDatabase::getById(id);
-        if (self.canUse(ability)) {
-            usableIds.push_back(id);
-        }
-    }
+    std::vector<int> usableIds = getUsableAbilityIds(self);
 
     // Якщо стаміни не вистачає ні на одну здібність — пропускаємо хід для регену
     if (usableIds.empty()) {
@@ -47,15 +38,8 @@ AIDecision BossAI::chooseAction(const Character& self, const Character& opponent
         }
     }
 
-    // Знаходимо безкоштовну базову атаку (staminaCost == 0), якщо вона є у персонажа
-    int basicAttackId = -1;
-    for (int id : usableIds) {
-        const Ability& ability = AbilityDatabase::getById(id);
-        if (dynamic_cast<const AttackAbility*>(&ability) && ability.getStaminaCost() == 0) {
-            basicAttackId = id;
-            break;
-        }
-    }
+    // Знаходимо базову атаку (id == BASIC_ATTACK_ID == 1) через спільний метод базового класу
+    int basicAttackId = findBasicAttackId(usableIds);
 
     // 20% шанс зробити звичайну безкоштовну атаку (щоб накопичити стаміну і не бути занадто передбачуваним)
     if (basicAttackId != -1 && rollChance(20)) {

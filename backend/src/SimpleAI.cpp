@@ -1,19 +1,9 @@
 #include "SimpleAI.h"
 #include "Character.h"
-#include "AbilityDatabase.h"
 #include <vector>
 
-AIDecision SimpleAI::chooseAction(const Character& self, const Character& opponent) const {
-    std::vector<int> usableIds;
-    for (int id : self.getAbilityIds()) {
-        if (!AbilityDatabase::exists(id)) {
-            continue;
-        }
-        const Ability& ability = AbilityDatabase::getById(id);
-        if (self.canUse(ability)) {
-            usableIds.push_back(id);
-        }
-    }
+AIDecision SimpleAI::chooseAction(const Character& self, const Character& /*opponent*/) const {
+    std::vector<int> usableIds = getUsableAbilityIds(self);
 
     // Не вистачає стаміни ні на що
     if (usableIds.empty()) {
@@ -25,25 +15,16 @@ AIDecision SimpleAI::chooseAction(const Character& self, const Character& oppone
         return { -1, true };
     }
 
-    // Знаходимо звичайну атаку (ID == 1 або перша доступна) і спец-здібність
-    int basicAttackId = -1;
+    int basicAttackId = findBasicAttackId(usableIds);
     std::vector<int> specialIds;
-
     for (int id : usableIds) {
-        if (id == 1 && basicAttackId == -1) {
-            basicAttackId = id;
-        } else {
+        if (id != basicAttackId) {
             specialIds.push_back(id);
         }
     }
 
-    if (basicAttackId == -1) {
-        basicAttackId = usableIds.front();
-        specialIds.assign(usableIds.begin() + 1, usableIds.end());
-    }
-
-    // Якщо є і базова атака, і спец-здібність: 70% базова, 30% спец-здібність
-    if (!specialIds.empty()) {
+    // Якщо є і базова атака (id == 1), і спец-здібність: 70% базова, 30% спец-здібність
+    if (basicAttackId != -1 && !specialIds.empty()) {
         if (rollChance(70)) {
             return { basicAttackId, false };
         }
@@ -51,7 +32,12 @@ AIDecision SimpleAI::chooseAction(const Character& self, const Character& oppone
         return { specialIds[idx], false };
     }
 
-    return { basicAttackId, false };
+    if (basicAttackId != -1) {
+        return { basicAttackId, false };
+    }
+
+    int idx = randomInt(0, static_cast<int>(specialIds.size()) - 1);
+    return { specialIds[idx], false };
 }
 
 float SimpleAI::rollDefenseReduction() const {
