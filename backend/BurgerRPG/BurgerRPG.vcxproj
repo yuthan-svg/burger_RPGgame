@@ -36,6 +36,7 @@
     <ClCompile Include="..\src\PoisonEffect.cpp" />
     <ClCompile Include="..\src\SaveManager.cpp" />
     <ClCompile Include="..\src\SimpleAI.cpp" />
+    <ClCompile Include="..\src\WordBank.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\include\Ability.h" />
@@ -54,6 +55,7 @@
     <ClInclude Include="..\include\PoisonEffect.h" />
     <ClInclude Include="..\include\SaveManager.h" />
     <ClInclude Include="..\include\SimpleAI.h" />
+    <ClInclude Include="..\include\WordBank.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>18.0</VCProjectVersion>
