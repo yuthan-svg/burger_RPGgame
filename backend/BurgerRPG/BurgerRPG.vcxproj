@@ -24,18 +24,23 @@
     <ClCompile Include="..\src\AIStrategy.cpp" />
     <ClCompile Include="..\src\AttackAbility.cpp" />
     <ClCompile Include="..\src\Battle.cpp" />
+    <ClCompile Include="..\src\BleedEffect.cpp" />
     <ClCompile Include="..\src\BossAI.cpp" />
     <ClCompile Include="..\src\BurnEffect.cpp" />
     <ClCompile Include="..\src\Campaign.cpp" />
     <ClCompile Include="..\src\Character.cpp" />
+    <ClCompile Include="..\src\CleanseHealAbility.cpp" />
     <ClCompile Include="..\src\Effect.cpp" />
     <ClCompile Include="..\src\EffectFactory.cpp" />
     <ClCompile Include="..\src\Encounter.cpp" />
     <ClCompile Include="..\src\HealthAbility.cpp" />
     <ClCompile Include="..\src\main.cpp" />
     <ClCompile Include="..\src\PoisonEffect.cpp" />
+    <ClCompile Include="..\src\RegenEffect.cpp" />
     <ClCompile Include="..\src\SaveManager.cpp" />
     <ClCompile Include="..\src\SimpleAI.cpp" />
+    <ClCompile Include="..\src\StunEffect.cpp" />
+    <ClCompile Include="..\src\VampireAbility.cpp" />
     <ClCompile Include="..\src\WordBank.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -44,17 +49,22 @@
     <ClInclude Include="..\include\AIStrategy.h" />
     <ClInclude Include="..\include\AttackAbility.h" />
     <ClInclude Include="..\include\Battle.h" />
+    <ClInclude Include="..\include\BleedEffect.h" />
     <ClInclude Include="..\include\BossAI.h" />
     <ClInclude Include="..\include\BurnEffect.h" />
     <ClInclude Include="..\include\Campaign.h" />
     <ClInclude Include="..\include\Character.h" />
+    <ClInclude Include="..\include\CleanseHealAbility.h" />
     <ClInclude Include="..\include\Effect.h" />
     <ClInclude Include="..\include\EffectFactory.h" />
     <ClInclude Include="..\include\Encounter.h" />
     <ClInclude Include="..\include\HealthAbility.h" />
     <ClInclude Include="..\include\PoisonEffect.h" />
+    <ClInclude Include="..\include\RegenEffect.h" />
     <ClInclude Include="..\include\SaveManager.h" />
     <ClInclude Include="..\include\SimpleAI.h" />
+    <ClInclude Include="..\include\StunEffect.h" />
+    <ClInclude Include="..\include\VampireAbility.h" />
     <ClInclude Include="..\include\WordBank.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">

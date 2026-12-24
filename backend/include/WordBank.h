@@ -5,9 +5,10 @@
 #include <vector>
 
 enum class WordDifficulty {
-    Easy,
-    Medium,
-    Hard
+    Level1, // Легкі (базова атака)
+    Level2, // Середні (2-га атака, хіл, захист)
+    Level3, // Важкі (ультимативна)
+    Level4  // Екстремальні (під ефектом кровотечі Хот-дога)
 };
 
 class WordBank {
@@ -24,8 +25,13 @@ public:
     WordBank();
 
     bool loadFromFile(const std::string& filePath);
-    std::string getRandomWord(WordDifficulty difficulty);
 
-    /*static float getTimeLimitForWord(const std::string& word, WordDifficulty difficulty);*/
+    // Повертає випадкове слово рівня difficulty, уникаючи слів зі списку usedWords
+    std::string getRandomWord(WordDifficulty difficulty,
+                              const std::vector<std::string>& usedWords = {});
+
+    // Підвищує складність слова на +1 рівень (Level1 -> Level2 -> Level3 -> Level4)
+    static WordDifficulty nextDifficulty(WordDifficulty difficulty);
+
     static float calculateDefenseRatio(const std::string& targetWord, const std::string& typedWord);
 };

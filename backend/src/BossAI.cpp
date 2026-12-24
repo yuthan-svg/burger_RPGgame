@@ -3,33 +3,43 @@
 #include "AbilityDatabase.h"
 #include "AttackAbility.h"
 #include "HealthAbility.h"
+#include "CleanseHealAbility.h"
 #include <vector>
 
 bool BossAI::opponentHasEffect(const Character& opponent, EffectType type) const {
-    for (const auto& effect : opponent.getActiveEffects()) {
-        if (effect && effect->getType() == type) {
-            return true;
-        }
-    }
-    return false;
+    return opponent.hasEffect(type);
 }
 
 AIDecision BossAI::chooseAction(const Character& self, const Character& opponent) const {
     std::vector<int> usableIds = getUsableAbilityIds(self);
 
-    // Якщо стаміни не вистачає ні на одну здібність — пропускаємо хід для регену
     if (usableIds.empty()) {
         return { -1, false };
     }
 
-    // 1. Якщо HP <= 40%, пріоритетно шукаємо найсильніше лікування
-    if (self.getHp() <= static_cast<int>(self.getMaxHp() * 0.40f)) {
+    // ==================== Лікування боса (35% шанс при HP <= 45%) ====================
+    if (self.getHp() <= static_cast<int>(self.getMaxHp() * 0.45f) && rollChance(35)) {
         int bestHealId = -1;
-        int bestHealPower = -1;
+        int bestHealScore = -1;
         for (int id : usableIds) {
             const Ability& ability = AbilityDatabase::getById(id);
-            if (dynamic_cast<const HealthAbility*>(&ability) && ability.getPower() > bestHealPower) {
-                bestHealPower = ability.getPower();
+            if (!dynamic_cast<const HealthAbility*>(&ability)) {
+                continue;
+            }
+            // Не перенакладаємо Regen, якщо він вже висить на босі
+            bool appliesRegen = false;
+            for (const EffectInfo& eff : ability.getEffects()) {
+                if (eff.type == EffectType::Regen) {
+                    appliesRegen = true;
+                }
+            }
+            if (appliesRegen && self.hasEffect(EffectType::Regen)) {
+                continue;
+            }
+
+            int score = ability.getPower() + (appliesRegen ? 30 : 0);
+            if (score > bestHealScore) {
+                bestHealScore = score;
                 bestHealId = id;
             }
         }
@@ -37,16 +47,41 @@ AIDecision BossAI::chooseAction(const Character& self, const Character& opponent
             return { bestHealId, false };
         }
     }
+    // =================================================================================
 
-    // Знаходимо базову атаку (id == BASIC_ATTACK_ID == 1) через спільний метод базового класу
+    // Для Суші-помічника: якщо на босі є негативні ефекти і HP < 75%, 40% шанс застосувати Helper Roll
+    bool hasHarmful = false;
+    for (const auto& eff : self.getActiveEffects()) {
+        if (eff && eff->isHarmful()) {
+            hasHarmful = true;
+            break;
+        }
+    }
+    if (hasHarmful && self.getHp() <= static_cast<int>(self.getMaxHp() * 0.75f) && rollChance(40)) {
+        for (int id : usableIds) {
+            const Ability& ability = AbilityDatabase::getById(id);
+            if (dynamic_cast<const CleanseHealAbility*>(&ability)) {
+                return { id, false };
+            }
+        }
+    }
+
     int basicAttackId = findBasicAttackId(usableIds);
 
-    // 20% шанс зробити звичайну безкоштовну атаку (щоб накопичити стаміну і не бути занадто передбачуваним)
+    // 20% шанс зробити звичайну безкоштовну атаку
     if (basicAttackId != -1 && rollChance(20)) {
         return { basicAttackId, false };
     }
 
-    // 2. Пріоритетно накладаємо ефект (Burn/Poison), якого ще немає на гравці
+    // Якщо вистачає стаміни на Ультимативну здібність (Level3) — 60% шанс використати її одразу
+    for (int id : usableIds) {
+        const Ability& ability = AbilityDatabase::getById(id);
+        if (ability.getWordLevel() == WordDifficulty::Level3 && rollChance(60)) {
+            return { id, false };
+        }
+    }
+
+    // Пріоритетно накладаємо ефект, якого ще немає на гравці
     int bestEffectAttackId = -1;
     int bestEffectAttackPower = -1;
     for (int id : usableIds) {
@@ -70,7 +105,7 @@ AIDecision BossAI::chooseAction(const Character& self, const Character& opponent
         return { bestEffectAttackId, false };
     }
 
-    // 3. Інакше б'ємо найсильнішою доступною атакою (якщо нема стаміни на спец-атаки — автоматично обере базову атаку з cost = 0)
+    // Інакше б'ємо найсильнішою доступною атакою
     int bestAttackId = -1;
     int bestAttackPower = -1;
     for (int id : usableIds) {
@@ -84,7 +119,6 @@ AIDecision BossAI::chooseAction(const Character& self, const Character& opponent
         return { bestAttackId, false };
     }
 
-    // 4. Запасний варіант: якщо лишився тільки хіл і HP не повне — лікуємось, інакше економимо стаміну
     if (self.getHp() < self.getMaxHp()) {
         return { usableIds.front(), false };
     }
@@ -92,7 +126,6 @@ AIDecision BossAI::chooseAction(const Character& self, const Character& opponent
 }
 
 float BossAI::rollDefenseReduction() const {
-    // Бос захищається краще за моба: 35% шанс заблокувати 25% урону
     if (rollChance(35)) {
         return 0.25f;
     }

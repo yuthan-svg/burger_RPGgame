@@ -20,8 +20,18 @@ void Effect::setPower(int newPower) {
     dependenceOnPower();
 }
 
+bool Effect::isHarmful() const {
+    return true;
+}
+
 void Effect::refresh(int newDuration) {
     remaining = std::max(newDuration, remaining);
+}
+
+void Effect::reduceRemaining(int turns) {
+    if (turns > 0) {
+        remaining = std::max(0, remaining - turns);
+    }
 }
 
 int Effect::getRemaining() const {

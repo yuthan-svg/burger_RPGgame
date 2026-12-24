@@ -1,6 +1,7 @@
 #include "Battle.h"
 #include "AttackAbility.h"
 #include "HealthAbility.h"
+#include "CleanseHealAbility.h"
 #include <algorithm>
 #include <cmath>
 #include <stdexcept>
@@ -21,11 +22,68 @@ Battle::Battle(Character player,
         throw std::invalid_argument("Battle: enemyAI cannot be null");
     }
 
-    // Пробуємо завантажити слова з переданого шляху
     if (!wordBank.loadFromFile(wordsFilePath)) {
         if (!wordBank.loadFromFile("../../data/defense_words.txt")) {
             wordBank.loadFromFile("../../../data/defense_words.txt");
         }
+    }
+
+    initBaseAbilityWords();
+}
+
+void Battle::initBaseAbilityWords() {
+    baseAbilityWords.clear();
+    std::vector<std::string> usedWords;
+
+    for (int id : player.getAbilityIds()) {
+        if (!AbilityDatabase::exists(id)) {
+            continue;
+        }
+        const Ability& ability = AbilityDatabase::getById(id);
+        std::string word = wordBank.getRandomWord(ability.getWordLevel(), usedWords);
+        baseAbilityWords[id] = word;
+        usedWords.push_back(word);
+    }
+
+    currentTurnWords = baseAbilityWords;
+}
+
+void Battle::refreshPlayerTurnWords() {
+    currentTurnWords = baseAbilityWords;
+    wordsHarderActive = false;
+    wordsSwappedActive = false;
+
+    // 1. Дебаф Хот-дога: на 1 раунд усі слова стають на +1 рівень важчими (Level3 -> Level4)
+    if (harderWordsNextTurn) {
+        std::vector<std::string> usedWords;
+        for (int id : player.getAbilityIds()) {
+            if (!AbilityDatabase::exists(id)) {
+                continue;
+            }
+            const Ability& ability = AbilityDatabase::getById(id);
+            WordDifficulty harder = WordBank::nextDifficulty(ability.getWordLevel());
+            std::string word = wordBank.getRandomWord(harder, usedWords);
+            currentTurnWords[id] = word;
+            usedWords.push_back(word);
+        }
+        harderWordsNextTurn = false;
+        wordsHarderActive = true;
+    }
+
+    // 2. Дебаф Суші: на 1 активний раунд (після стану) слова міняються місцями між здібностями
+    if (swapWordsNextTurn) {
+        const auto& ids = player.getAbilityIds();
+        if (ids.size() >= 2) {
+            std::vector<std::string> ordered;
+            for (int id : ids) {
+                ordered.push_back(currentTurnWords[id]);
+            }
+            for (size_t i = 0; i < ids.size(); ++i) {
+                currentTurnWords[ids[(i + 1) % ids.size()]] = ordered[i];
+            }
+        }
+        swapWordsNextTurn = false;
+        wordsSwappedActive = true;
     }
 }
 
@@ -41,16 +99,28 @@ TurnResult Battle::startPlayerTurn() {
     ++turnNumber;
     int hpBefore = player.getHp();
     player.startTurn();
-    int effectDamage = hpBefore - player.getHp();
+    int hpDelta = player.getHp() - hpBefore;
 
     result.success = true;
-    result.damageDealt = effectDamage;
+    if (hpDelta < 0) {
+        result.damageDealt = -hpDelta;
+    } else if (hpDelta > 0) {
+        result.healedAmount = hpDelta;
+    }
 
     if (!player.isAlive()) {
         state = BattleState::Defeat;
         result.state = state;
-        result.message = player.getName() + " took " + std::to_string(effectDamage) +
-                         " effect damage and fell!";
+        result.message = player.getName() + " fell to active effects!";
+        return result;
+    }
+
+    // Якщо гравець під ефектом Stun — пропускає хід (дебаф на зміну слів збережеться на наступний хід!)
+    if (player.isStunned()) {
+        state = BattleState::EnemyTurn;
+        result.state = state;
+        result.skippedByStun = true;
+        result.message = player.getName() + " is STUNNED and skips this turn!";
         return result;
     }
 
@@ -58,9 +128,10 @@ TurnResult Battle::startPlayerTurn() {
     result.state = state;
     refreshPlayerTurnWords();
 
-    if (effectDamage > 0) {
-        result.message = player.getName() + " took " + std::to_string(effectDamage) +
-                         " damage from active effects.";
+    if (result.damageDealt > 0) {
+        result.message = player.getName() + " took " + std::to_string(result.damageDealt) + " effect damage.";
+    } else if (result.healedAmount > 0) {
+        result.message = player.getName() + " regenerated " + std::to_string(result.healedAmount) + " HP.";
     } else {
         result.message = "Turn " + std::to_string(turnNumber) + " started.";
     }
@@ -82,12 +153,15 @@ TurnResult Battle::executePlayerAbility(int abilityId, bool typingSucceeded) {
     }
 
     const Ability& ability = AbilityDatabase::getById(abilityId);
+    if (player.isAbilityOnCooldown(abilityId)) {
+        result.message = ability.getName() + " is on cooldown!";
+        return result;
+    }
     if (!player.canUse(ability)) {
         result.message = "Not enough stamina for " + ability.getName() + ".";
         return result;
     }
 
-    // Бінарний результат друку: не встиг -> зрив здібності + штраф половини стаміни
     if (!typingSucceeded) {
         player.spendStamina(ability.getStaminaCost() / 2);
         state = BattleState::EnemyTurn;
@@ -98,6 +172,7 @@ TurnResult Battle::executePlayerAbility(int abilityId, bool typingSucceeded) {
     }
 
     player.spendStamina(ability.getStaminaCost());
+    player.triggerCooldown(ability);
 
     int enemyHpBefore = enemy.getHp();
     int playerHpBefore = player.getHp();
@@ -105,14 +180,19 @@ TurnResult Battle::executePlayerAbility(int abilityId, bool typingSucceeded) {
     float botBlock = 0.0f;
     bool isAttack = dynamic_cast<const AttackAbility*>(&ability) != nullptr;
     if (isAttack) {
-        botBlock = enemyAI->rollDefenseReduction();
+        botBlock = std::min(0.85f, enemyAI->rollDefenseReduction() + enemyHelperShield);
+        enemyHelperShield = 0.0f;
     }
 
     ability.use(player, enemy, botBlock);
 
+    if (dynamic_cast<const CleanseHealAbility*>(&ability) != nullptr) {
+        playerHelperShield = HELPER_SHIELD_BONUS;
+    }
+
     result.success = true;
-    result.damageDealt = enemyHpBefore - enemy.getHp();
-    result.healedAmount = player.getHp() - playerHpBefore;
+    result.damageDealt = std::max(0, enemyHpBefore - enemy.getHp());
+    result.healedAmount = std::max(0, player.getHp() - playerHpBefore);
     result.blockedPercent = botBlock;
 
     if (!enemy.isAlive()) {
@@ -123,16 +203,18 @@ TurnResult Battle::executePlayerAbility(int abilityId, bool typingSucceeded) {
     result.state = state;
 
     if (isAttack) {
-        result.message = player.getName() + " used '" + ability.getName() + "' and dealt " +
-                         std::to_string(result.damageDealt) + " damage";
+        result.message = player.getName() + " used '" + ability.getName() + "' for " +
+                         std::to_string(result.damageDealt) + " dmg";
+        if (result.healedAmount > 0) {
+            result.message += " (+" + std::to_string(result.healedAmount) + " HP lifesteal)";
+        }
         if (botBlock > 0.0f) {
-            result.message += " (" + enemy.getName() + " blocked " +
-                              std::to_string(static_cast<int>(std::round(botBlock * 100.0f))) + "%)";
+            result.message += " [blocked " + std::to_string(static_cast<int>(std::round(botBlock * 100.0f))) + "%]";
         }
         result.message += ".";
     } else if (result.healedAmount > 0) {
-        result.message = player.getName() + " used '" + ability.getName() + "' and healed " +
-                         std::to_string(result.healedAmount) + " HP.";
+        result.message = player.getName() + " used '" + ability.getName() + "' (+" +
+                         std::to_string(result.healedAmount) + " HP).";
     } else {
         result.message = player.getName() + " used '" + ability.getName() + "'.";
     }
@@ -159,6 +241,7 @@ DefensePrompt Battle::prepareEnemyTurn() {
     DefensePrompt prompt;
     pendingEnemyDecision = { -1, false };
     pendingDefenseWord.clear();
+    enemyStunnedThisTurn = false;
 
     if (isFinished()) {
         return prompt;
@@ -167,6 +250,13 @@ DefensePrompt Battle::prepareEnemyTurn() {
     enemy.startTurn();
     if (!enemy.isAlive()) {
         state = BattleState::Victory;
+        return prompt;
+    }
+
+    if (enemy.isStunned()) {
+        enemyStunnedThisTurn = true;
+        prompt.enemyStunned = true;
+        state = BattleState::EnemyTurn;
         return prompt;
     }
 
@@ -204,6 +294,15 @@ TurnResult Battle::resolveEnemyTurn(float defenseRatio) {
         return result;
     }
 
+    if (enemyStunnedThisTurn) {
+        enemyStunnedThisTurn = false;
+        state = BattleState::PlayerTurn;
+        result.state = state;
+        result.skippedByStun = true;
+        result.message = enemy.getName() + " is STUNNED and skips their turn!";
+        return result;
+    }
+
     AIDecision decision = pendingEnemyDecision;
     pendingEnemyDecision = { -1, false };
     pendingDefenseWord.clear();
@@ -222,19 +321,36 @@ TurnResult Battle::resolveEnemyTurn(float defenseRatio) {
 
     const Ability& ability = AbilityDatabase::getById(decision.abilityId);
     enemy.spendStamina(ability.getStaminaCost());
+    enemy.triggerCooldown(ability);
 
     int playerHpBefore = player.getHp();
     int enemyHpBefore = enemy.getHp();
 
     bool isAttack = dynamic_cast<const AttackAbility*>(&ability) != nullptr;
     float clampedRatio = std::clamp(defenseRatio, 0.0f, 1.0f);
-    float blockAmount = isAttack ? (MAX_PLAYER_BLOCK * clampedRatio) : 0.0f;
+    float blockAmount = 0.0f;
+    if (isAttack) {
+        blockAmount = std::min(0.85f, MAX_PLAYER_BLOCK * clampedRatio + playerHelperShield);
+        playerHelperShield = 0.0f;
+    }
 
     ability.use(enemy, player, blockAmount);
 
+    if (dynamic_cast<const CleanseHealAbility*>(&ability) != nullptr) {
+        enemyHelperShield = HELPER_SHIELD_BONUS;
+    }
+
+    // Якщо ульта боса змінює складність або порядок слів гравця
+    if (ability.doesUpgradeEnemyWords()) {
+        harderWordsNextTurn = true;
+    }
+    if (ability.doesSwapEnemyWords()) {
+        swapWordsNextTurn = true;
+    }
+
     result.success = true;
-    result.damageDealt = playerHpBefore - player.getHp();
-    result.healedAmount = enemy.getHp() - enemyHpBefore;
+    result.damageDealt = std::max(0, playerHpBefore - player.getHp());
+    result.healedAmount = std::max(0, enemy.getHp() - enemyHpBefore);
     result.blockedPercent = blockAmount;
 
     if (!player.isAlive()) {
@@ -245,16 +361,18 @@ TurnResult Battle::resolveEnemyTurn(float defenseRatio) {
     result.state = state;
 
     if (isAttack) {
-        result.message = enemy.getName() + " used '" + ability.getName() + "' and dealt " +
-                         std::to_string(result.damageDealt) + " damage";
+        result.message = enemy.getName() + " used '" + ability.getName() + "' for " +
+                         std::to_string(result.damageDealt) + " dmg";
+        if (result.healedAmount > 0) {
+            result.message += " (+" + std::to_string(result.healedAmount) + " HP lifesteal)";
+        }
         if (blockAmount > 0.0f) {
-            result.message += " (you blocked " +
-                              std::to_string(static_cast<int>(std::round(blockAmount * 100.0f))) + "%)";
+            result.message += " [blocked " + std::to_string(static_cast<int>(std::round(blockAmount * 100.0f))) + "%]";
         }
         result.message += ".";
     } else if (result.healedAmount > 0) {
-        result.message = enemy.getName() + " used '" + ability.getName() + "' and healed " +
-                         std::to_string(result.healedAmount) + " HP.";
+        result.message = enemy.getName() + " used '" + ability.getName() + "' (+" +
+                         std::to_string(result.healedAmount) + " HP).";
     } else {
         result.message = enemy.getName() + " used '" + ability.getName() + "'.";
     }
@@ -267,26 +385,13 @@ TurnResult Battle::resolveEnemyTurnWithWord(const std::string& typedWord) {
     return resolveEnemyTurn(ratio);
 }
 
-void Battle::refreshPlayerTurnWords() {
-    currentTurnWords.clear();
-    for (int id : player.getAbilityIds()) {
-        if (!AbilityDatabase::exists(id)) {
-            continue;
-        }
-        const Ability& ability = AbilityDatabase::getById(id);
-        if (ability.hasDynamicWord()) {
-            currentTurnWords[id] = wordBank.getRandomWord(WordDifficulty::Hard);
-        } else {
-            currentTurnWords[id] = ability.getWord();
-        }
-    }
-}
-
 const Character& Battle::getPlayer() const { return player; }
 const Character& Battle::getEnemy() const { return enemy; }
 BattleState Battle::getState() const { return state; }
 int Battle::getTurnNumber() const { return turnNumber; }
 float Battle::getRoundTime() const { return ROUND_TIME; }
+bool Battle::areWordsHarderThisTurn() const { return wordsHarderActive; }
+bool Battle::areWordsSwappedThisTurn() const { return wordsSwappedActive; }
 
 const std::map<int, std::string>& Battle::getCurrentTurnWords() const {
     return currentTurnWords;

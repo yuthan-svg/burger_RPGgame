@@ -16,6 +16,37 @@ WINDOW_W = 1120
 WINDOW_H = 680
 FPS = 60
 
+OPPONENTS = [
+    {
+        "key": "fries",
+        "title": "[1] Minion Fries",
+        "sub": "SimpleAI | Freeburn (50% Burn)",
+        "cfg": ("Minion Fries", 85, 6, 60, 15, [1, 2]),
+        "boss_ai": False,
+    },
+    {
+        "key": "burger",
+        "title": "[2] Burger Boss",
+        "sub": "Burn + Regen (3x10) + Stun Ult",
+        "cfg": ("Burger Boss", 135, 9, 100, 22, [1, 10, 11, 12]),
+        "boss_ai": True,
+    },
+    {
+        "key": "hotdog",
+        "title": "[3] Hot-Dog Boss",
+        "sub": "Burn + Heal + Vampire/Bleed Ult",
+        "cfg": ("Hot-Dog Boss", 145, 10, 100, 24, [1, 20, 21, 22]),
+        "boss_ai": True,
+    },
+    {
+        "key": "sushi",
+        "title": "[4] Sushi Duo",
+        "sub": "Poison + Cleanse/Shield + Swap Ult",
+        "cfg": ("Sushi Duo", 150, 9, 110, 25, [1, 30, 31, 32]),
+        "boss_ai": True,
+    },
+]
+
 
 @dataclass
 class FloatingText:
@@ -33,17 +64,18 @@ class BurgerRPGApp:
         self.screen = pygame.display.set_mode((WINDOW_W, WINDOW_H))
         self.clock = pygame.time.Clock()
 
-        self.font_title = pygame.font.SysFont("segoeui", 34, bold=True)
-        self.font_big = pygame.font.SysFont("consolas", 34, bold=True)
-        self.font_med = pygame.font.SysFont("segoeui", 22, bold=True)
-        self.font_word = pygame.font.SysFont("consolas", 20, bold=True)
-        self.font_small = pygame.font.SysFont("segoeui", 16)
-        self.font_badge = pygame.font.SysFont("segoeui", 14, bold=True)
+        self.font_title = pygame.font.SysFont("segoeui", 32, bold=True)
+        self.font_big = pygame.font.SysFont("consolas", 32, bold=True)
+        self.font_med = pygame.font.SysFont("segoeui", 20, bold=True)
+        self.font_word = pygame.font.SysFont("consolas", 19, bold=True)
+        self.font_small = pygame.font.SysFont("segoeui", 15)
+        self.font_badge = pygame.font.SysFont("segoeui", 13, bold=True)
 
         rpg_core.AbilityDatabase.init()
 
-        self.phase = "SELECT"  # SELECT, PLAYER_TURN, PAUSE_TO_ENEMY, DEFENSE_TURN, PAUSE_TO_PLAYER, GAME_OVER
-        self.use_boss_mode = True
+        self.phase = "SELECT"
+        self.selected_idx = 1
+        self.enemy_sprite_key = "burger"
         self.battle: rpg_core.Battle | None = None
 
         self.typed_text = ""
@@ -59,9 +91,7 @@ class BurgerRPGApp:
         self.enemy_shake = 0.0
         self.anim_time = 0.0
 
-        # Clickable rects on opponent select screen
-        self.btn_mob = pygame.Rect(180, 250, 340, 210)
-        self.btn_boss = pygame.Rect(600, 250, 340, 210)
+        self.select_cards = [pygame.Rect(55 + i * 258, 220, 238, 240) for i in range(4)]
 
     def add_log(self, msg: str) -> None:
         if not msg:
@@ -73,22 +103,21 @@ class BurgerRPGApp:
     def spawn_float(self, text: str, x: float, y: float, color: tuple[int, int, int]) -> None:
         self.floating_texts.append(FloatingText(text=text, x=x, y=y, color=color))
 
-    def start_battle(self, use_boss: bool) -> None:
-        self.use_boss_mode = use_boss
-        player_cfg = rpg_core.CharacterConfig("Hero Burger", 120, 10, 100, 20, [1, 2, 3, 4, 5])
-        if use_boss:
-            enemy_cfg = rpg_core.CharacterConfig("Hot-Dog Boss", 140, 10, 100, 25, [1, 2, 3, 4])
-            diff = rpg_core.WordDifficulty.Medium
-        else:
-            enemy_cfg = rpg_core.CharacterConfig("Minion Fries", 85, 6, 60, 15, [1, 2])
-            diff = rpg_core.WordDifficulty.Easy
+    def start_battle(self, index: int) -> None:
+        self.selected_idx = index
+        spec = OPPONENTS[index]
+        self.enemy_sprite_key = spec["key"]
+
+        # Герой (Бутерброд) з 4 здібностями різних рівнів слів (1, 2, 2, 3)
+        player_cfg = rpg_core.CharacterConfig("Hero Sandwich", 135, 10, 100, 22, [1, 10, 4, 12])
+        enemy_cfg = rpg_core.CharacterConfig(*spec["cfg"])
 
         words_path = os.path.join(os.path.dirname(FRONTEND_DIR), "data", "defense_words.txt")
         self.battle = rpg_core.create_battle(
             player_cfg,
             enemy_cfg,
-            use_boss_ai=use_boss,
-            difficulty=diff,
+            use_boss_ai=spec["boss_ai"],
+            difficulty=rpg_core.WordDifficulty.Level2,
             words_file_path=words_path,
         )
         self.battle_log.clear()
@@ -101,10 +130,19 @@ class BurgerRPGApp:
         if res.damage_dealt > 0:
             self.player_shake = 0.25
             self.spawn_float(f"-{res.damage_dealt}", 270, 190, ui.TEXT_RED)
+        if res.healed_amount > 0:
+            self.spawn_float(f"+{res.healed_amount}", 270, 190, ui.TEXT_GREEN)
         self.add_log(res.message)
 
         if self.battle.is_finished():
             self.phase = "GAME_OVER"
+            return
+
+        if res.skipped_by_stun:
+            self.spawn_float("STUNNED!", 270, 155, ui.TEXT_AMBER)
+            self.typed_text = ""
+            self.phase = "PAUSE_TO_ENEMY"
+            self.pause_left = 1.1
             return
 
         self.typed_text = ""
@@ -146,11 +184,13 @@ class BurgerRPGApp:
         assert self.battle is not None
         enemy_hp_before = self.battle.get_enemy().get_hp()
         prompt = self.battle.prepare_enemy_turn()
-        enemy_eff_dmg = enemy_hp_before - self.battle.get_enemy().get_hp()
-        if enemy_eff_dmg > 0:
+        hp_delta = self.battle.get_enemy().get_hp() - enemy_hp_before
+        if hp_delta < 0:
             self.enemy_shake = 0.25
-            self.spawn_float(f"-{enemy_eff_dmg}", 840, 190, ui.TEXT_RED)
-            self.add_log(f"{self.battle.get_enemy().get_name()} took {enemy_eff_dmg} effect damage.")
+            self.spawn_float(f"{hp_delta}", 840, 190, ui.TEXT_RED)
+            self.add_log(f"{self.battle.get_enemy().get_name()} took {-hp_delta} effect damage.")
+        elif hp_delta > 0:
+            self.spawn_float(f"+{hp_delta}", 840, 190, ui.TEXT_GREEN)
 
         if self.battle.is_finished():
             self.phase = "GAME_OVER"
@@ -165,6 +205,8 @@ class BurgerRPGApp:
         else:
             res = self.battle.resolve_enemy_turn(0.0)
             self.add_log(res.message)
+            if res.skipped_by_stun:
+                self.spawn_float("STUNNED!", 840, 155, ui.TEXT_AMBER)
             if res.healed_amount > 0:
                 self.spawn_float(f"+{res.healed_amount}", 840, 190, ui.TEXT_GREEN)
             if self.battle.is_finished():
@@ -180,6 +222,8 @@ class BurgerRPGApp:
         if res.damage_dealt > 0:
             self.player_shake = 0.3
             self.spawn_float(f"-{res.damage_dealt}", 270, 190, ui.TEXT_RED)
+        if res.healed_amount > 0:
+            self.spawn_float(f"+{res.healed_amount}", 840, 190, ui.TEXT_GREEN)
         if res.blocked_percent > 0:
             self.spawn_float(f"BLOCK {int(round(res.blocked_percent * 100))}%", 270, 155, ui.TEXT_BLUE)
 
@@ -197,21 +241,19 @@ class BurgerRPGApp:
 
         if self.phase == "SELECT":
             if event.type == pygame.KEYDOWN:
-                if event.key == pygame.K_1:
-                    self.start_battle(use_boss=False)
-                elif event.key == pygame.K_2:
-                    self.start_battle(use_boss=True)
+                for i, key in enumerate((pygame.K_1, pygame.K_2, pygame.K_3, pygame.K_4)):
+                    if event.key == key:
+                        self.start_battle(i)
             elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-                if self.btn_mob.collidepoint(event.pos):
-                    self.start_battle(use_boss=False)
-                elif self.btn_boss.collidepoint(event.pos):
-                    self.start_battle(use_boss=True)
+                for i, rect in enumerate(self.select_cards):
+                    if rect.collidepoint(event.pos):
+                        self.start_battle(i)
             return True
 
         if self.phase == "GAME_OVER":
             if event.type == pygame.KEYDOWN:
                 if event.key in (pygame.K_RETURN, pygame.K_r):
-                    self.start_battle(use_boss=self.use_boss_mode)
+                    self.start_battle(self.selected_idx)
                 elif event.key == pygame.K_ESCAPE:
                     self.phase = "SELECT"
             return True
@@ -270,39 +312,30 @@ class BurgerRPGApp:
 
     def draw_select_screen(self) -> None:
         self.screen.fill(ui.BG_COLOR)
-        title = self.font_title.render("BURGER TYPING COMBAT RPG (BETA)", True, ui.TEXT_AMBER)
-        sub = self.font_small.render("Choose your opponent (click a card or press 1 / 2)", True, ui.TEXT_MUTED)
+        title = self.font_title.render("BURGER TYPING COMBAT RPG — CHOOSE OPPONENT", True, ui.TEXT_AMBER)
+        sub = self.font_small.render("Click a fighter card or press 1 / 2 / 3 / 4", True, ui.TEXT_MUTED)
         self.screen.blit(title, (WINDOW_W // 2 - title.get_width() // 2, 70))
-        self.screen.blit(sub, (WINDOW_W // 2 - sub.get_width() // 2, 122))
+        self.screen.blit(sub, (WINDOW_W // 2 - sub.get_width() // 2, 120))
 
         mouse = pygame.mouse.get_pos()
+        for i, spec in enumerate(OPPONENTS):
+            rect = self.select_cards[i]
+            hovered = rect.collidepoint(mouse)
+            border = ui.CARD_ULT_BORDER if hovered else ui.PANEL_BORDER
+            pygame.draw.rect(self.screen, ui.PANEL_BG, rect, border_radius=14)
+            pygame.draw.rect(self.screen, border, rect, width=3 if hovered else 2, border_radius=14)
 
-        # Card 1: Mob
-        border1 = ui.CARD_MATCH_BORDER if self.btn_mob.collidepoint(mouse) else ui.PANEL_BORDER
-        pygame.draw.rect(self.screen, ui.PANEL_BG, self.btn_mob, border_radius=14)
-        pygame.draw.rect(self.screen, border1, self.btn_mob, width=3, border_radius=14)
-        ui.draw_fries(self.screen, self.btn_mob.centerx, self.btn_mob.y + 85, math.sin(self.anim_time * 3) * 3)
-        t1 = self.font_med.render("[1] Minion Fries", True, ui.TEXT_PRIMARY)
-        d1 = self.font_small.render("SimpleAI  |  Easy Defense Words", True, ui.TEXT_MUTED)
-        self.screen.blit(t1, (self.btn_mob.centerx - t1.get_width() // 2, self.btn_mob.y + 150))
-        self.screen.blit(d1, (self.btn_mob.centerx - d1.get_width() // 2, self.btn_mob.y + 180))
-
-        # Card 2: Boss
-        border2 = ui.CARD_ULT_BORDER if self.btn_boss.collidepoint(mouse) else ui.PANEL_BORDER
-        pygame.draw.rect(self.screen, ui.PANEL_BG, self.btn_boss, border_radius=14)
-        pygame.draw.rect(self.screen, border2, self.btn_boss, width=3, border_radius=14)
-        ui.draw_hotdog(self.screen, self.btn_boss.centerx, self.btn_boss.y + 85, math.sin(self.anim_time * 3 + 1.5) * 3)
-        t2 = self.font_med.render("[2] Hot-Dog Boss", True, ui.TEXT_PRIMARY)
-        d2 = self.font_small.render("BossAI  |  Medium Defense Words", True, ui.TEXT_MUTED)
-        self.screen.blit(t2, (self.btn_boss.centerx - t2.get_width() // 2, self.btn_boss.y + 150))
-        self.screen.blit(d2, (self.btn_boss.centerx - d2.get_width() // 2, self.btn_boss.y + 180))
-
-        hint = self.font_small.render(
-            "Player Turn: type any ability word before 5s runs out!   |   Enemy Turn: type defense word for up to 75% block!",
-            True,
-            ui.TEXT_MUTED,
-        )
-        self.screen.blit(hint, (WINDOW_W // 2 - hint.get_width() // 2, 540))
+            ui.draw_character_sprite(
+                self.screen,
+                spec["key"],
+                rect.centerx,
+                rect.y + 92,
+                math.sin(self.anim_time * 3 + i) * 3,
+            )
+            t_surf = self.font_med.render(spec["title"], True, ui.TEXT_PRIMARY)
+            s_surf = self.font_badge.render(spec["sub"], True, ui.TEXT_MUTED)
+            self.screen.blit(t_surf, (rect.centerx - t_surf.get_width() // 2, rect.y + 165))
+            self.screen.blit(s_surf, (rect.centerx - s_surf.get_width() // 2, rect.y + 198))
 
     def draw_battle_screen(self) -> None:
         assert self.battle is not None
@@ -311,11 +344,10 @@ class BurgerRPGApp:
         player = self.battle.get_player()
         enemy = self.battle.get_enemy()
 
-        # Top HUD Bar
         turn_txt = self.font_med.render(f"TURN {self.battle.get_turn_number()}", True, ui.TEXT_AMBER)
         self.screen.blit(turn_txt, (WINDOW_W // 2 - turn_txt.get_width() // 2, 16))
 
-        # Player Stats Panel (Left)
+        # Player Stats
         p_name = self.font_med.render(player.get_name(), True, ui.TEXT_PRIMARY)
         self.screen.blit(p_name, (50, 20))
         p_hp_color = ui.HP_LOW_COLOR if player.get_hp() <= player.get_max_hp() * 0.3 else ui.HP_COLOR
@@ -339,7 +371,7 @@ class BurgerRPGApp:
         )
         ui.draw_effect_badges(self.screen, 50, 118, player.get_active_effects(), self.font_badge)
 
-        # Enemy Stats Panel (Right)
+        # Enemy Stats
         e_name = self.font_med.render(enemy.get_name(), True, ui.TEXT_PRIMARY)
         self.screen.blit(e_name, (WINDOW_W - 50 - e_name.get_width(), 20))
         e_hp_color = ui.HP_LOW_COLOR if enemy.get_hp() <= enemy.get_max_hp() * 0.3 else ui.HP_COLOR
@@ -363,54 +395,61 @@ class BurgerRPGApp:
         )
         ui.draw_effect_badges(self.screen, WINDOW_W - 390, 118, enemy.get_active_effects(), self.font_badge)
 
-        # Arena Characters
+        # Sprites
         p_shake_x = int(math.sin(self.anim_time * 60) * 9) if self.player_shake > 0 else 0
         e_shake_x = int(math.sin(self.anim_time * 60) * 9) if self.enemy_shake > 0 else 0
         bob = math.sin(self.anim_time * 3.0) * 4.0
 
-        ui.draw_burger(self.screen, 270 + p_shake_x, 265, bob)
-        if self.use_boss_mode:
-            ui.draw_hotdog(self.screen, 850 + e_shake_x, 265, -bob)
-        else:
-            ui.draw_fries(self.screen, 850 + e_shake_x, 265, -bob)
+        ui.draw_character_sprite(self.screen, "sandwich", 265 + p_shake_x, 260, bob)
+        ui.draw_character_sprite(self.screen, self.enemy_sprite_key, 855 + e_shake_x, 260, -bob)
 
-        # Battle Log (Center Arena)
-        log_rect = pygame.Rect(390, 165, 340, 140)
+        # Battle Log
+        log_rect = pygame.Rect(380, 165, 360, 135)
         pygame.draw.rect(self.screen, ui.PANEL_BG, log_rect, border_radius=10)
         pygame.draw.rect(self.screen, ui.PANEL_BORDER, log_rect, width=2, border_radius=10)
         for i, line in enumerate(self.battle_log):
             color = ui.TEXT_PRIMARY if i == len(self.battle_log) - 1 else ui.TEXT_MUTED
-            clipped = line if len(line) <= 42 else line[:39] + "..."
+            clipped = line if len(line) <= 46 else line[:43] + "..."
             surf = self.font_badge.render(clipped, True, color)
-            self.screen.blit(surf, (log_rect.x + 12, log_rect.y + 14 + i * 28))
+            self.screen.blit(surf, (log_rect.x + 12, log_rect.y + 12 + i * 28))
 
-        # Timer Bar (during Player Turn or Defense Turn)
+        # Word Curse Warning Banner (Hot-Dog Bleed or Sushi Swap!)
+        if self.phase == "PLAYER_TURN":
+            if self.battle.are_words_harder_this_turn():
+                warn = self.font_badge.render("BLEED CURSE: ALL ABILITY WORDS ARE +1 LEVEL HARDER THIS ROUND!", True, ui.TEXT_RED)
+                self.screen.blit(warn, (WINDOW_W // 2 - warn.get_width() // 2, 336))
+            elif self.battle.are_words_swapped_this_turn():
+                warn = self.font_badge.render("SUSHI TEMPEST: ABILITY WORDS SWAPPED PLACES THIS ROUND!", True, ui.TEXT_AMBER)
+                self.screen.blit(warn, (WINDOW_W // 2 - warn.get_width() // 2, 336))
+
+        # Timer Bar + Input Buffer
         if self.phase in ("PLAYER_TURN", "DEFENSE_TURN"):
             t_color = ui.TIMER_DANGER if self.timer_left <= 1.5 else ui.TIMER_COLOR
-            label = f"TIME LEFT: {max(0.0, self.timer_left):.1f}s"
             ui.draw_bar(
                 self.screen,
-                pygame.Rect(210, 365, 700, 26),
+                pygame.Rect(210, 362, 700, 26),
                 self.timer_left,
                 self.timer_max,
                 t_color,
-                label,
+                f"TIME LEFT: {max(0.0, self.timer_left):.1f}s",
                 self.font_badge,
             )
 
-        # Current Typed Buffer Box
-        if self.phase in ("PLAYER_TURN", "DEFENSE_TURN"):
-            input_rect = pygame.Rect(310, 405, 500, 44)
+            input_rect = pygame.Rect(310, 402, 500, 44)
             pygame.draw.rect(self.screen, ui.BAR_BG, input_rect, border_radius=10)
             border_c = ui.TEXT_RED if self.phase == "DEFENSE_TURN" else ui.TEXT_BLUE
             pygame.draw.rect(self.screen, border_c, input_rect, width=2, border_radius=10)
             display_str = self.typed_text + ("_" if int(self.anim_time * 2) % 2 == 0 else "")
-            in_surf = self.font_word.render(display_str or "Start typing...", True, ui.TEXT_PRIMARY if self.typed_text else ui.TEXT_MUTED)
+            in_surf = self.font_word.render(
+                display_str or "Start typing...",
+                True,
+                ui.TEXT_PRIMARY if self.typed_text else ui.TEXT_MUTED,
+            )
             self.screen.blit(in_surf, (input_rect.centerx - in_surf.get_width() // 2, input_rect.centery - in_surf.get_height() // 2))
 
-        # Bottom Section: Either Ability Cards OR Defense Prompt
+        # Bottom Section
         if self.phase == "DEFENSE_TURN" and self.defense_prompt is not None:
-            def_panel = pygame.Rect(140, 470, 840, 175)
+            def_panel = pygame.Rect(140, 468, 840, 178)
             pygame.draw.rect(self.screen, (52, 24, 30), def_panel, border_radius=14)
             pygame.draw.rect(self.screen, ui.TEXT_RED, def_panel, width=3, border_radius=14)
 
@@ -437,31 +476,32 @@ class BurgerRPGApp:
                 True,
                 ui.TEXT_BLUE,
             )
-            self.screen.blit(acc_surf, (def_panel.centerx - acc_surf.get_width() // 2, def_panel.y + 132))
+            self.screen.blit(acc_surf, (def_panel.centerx - acc_surf.get_width() // 2, def_panel.y + 134))
         else:
-            # Ability Cards Row
             ability_ids = player.get_ability_ids()
             turn_words = self.battle.get_current_turn_words()
             count = len(ability_ids)
             if count > 0:
-                gap = 14
-                card_w = min(204, (WINDOW_W - 60 - gap * (count - 1)) // count)
+                gap = 16
+                card_w = min(225, (WINDOW_W - 60 - gap * (count - 1)) // count)
                 total_w = card_w * count + gap * (count - 1)
                 start_x = (WINDOW_W - total_w) // 2
 
                 for idx, ab_id in enumerate(ability_ids):
                     ab = rpg_core.AbilityDatabase.get_by_id(ab_id)
+                    cd = player.get_ability_cooldown(ab_id)
                     can_cast = player.can_use(ab) and self.phase == "PLAYER_TURN"
                     word = turn_words.get(ab_id, ab.get_word())
+                    is_ult = ab.get_word_level() == rpg_core.WordDifficulty.Level3
 
                     typed_l = self.typed_text.lower()
                     matches_prefix = bool(typed_l) and word.lower().startswith(typed_l) and can_cast
 
-                    rect = pygame.Rect(start_x + idx * (card_w + gap), 478, card_w, 165)
+                    rect = pygame.Rect(start_x + idx * (card_w + gap), 476, card_w, 168)
                     bg = ui.CARD_BG if can_cast else ui.CARD_DISABLED_BG
                     if matches_prefix:
                         border = ui.CARD_MATCH_BORDER
-                    elif ab.has_dynamic_word() and can_cast:
+                    elif is_ult and can_cast:
                         border = ui.CARD_ULT_BORDER
                     else:
                         border = ui.PANEL_BORDER
@@ -469,8 +509,7 @@ class BurgerRPGApp:
                     pygame.draw.rect(self.screen, bg, rect, border_radius=12)
                     pygame.draw.rect(self.screen, border, rect, width=3 if matches_prefix else 2, border_radius=12)
 
-                    # Word to type (top of card)
-                    word_font = self.font_word if len(word) <= 12 else self.font_badge
+                    word_font = self.font_word if len(word) <= 13 else self.font_badge
                     if matches_prefix:
                         ui.draw_highlighted_word(self.screen, word_font, word, self.typed_text, rect.centerx, rect.y + 18)
                     else:
@@ -479,25 +518,26 @@ class BurgerRPGApp:
 
                     pygame.draw.line(self.screen, ui.PANEL_BORDER, (rect.x + 12, rect.y + 52), (rect.right - 12, rect.y + 52), 1)
 
-                    # Ability Name + Tags
-                    name_surf = self.font_small.render(ab.get_name().title(), True, ui.TEXT_AMBER if ab.has_dynamic_word() else ui.TEXT_PRIMARY)
+                    name_surf = self.font_small.render(ab.get_name(), True, ui.TEXT_AMBER if is_ult else ui.TEXT_PRIMARY)
                     self.screen.blit(name_surf, (rect.centerx - name_surf.get_width() // 2, rect.y + 64))
 
-                    cost_color = ui.TEXT_BLUE if can_cast else ui.TEXT_RED
-                    cost_txt = "FREE" if ab.get_stamina_cost() == 0 else f"Stamina: {ab.get_stamina_cost()}"
+                    if cd > 0:
+                        cost_txt = f"COOLDOWN: {cd}t"
+                        cost_color = ui.TEXT_RED
+                    else:
+                        cost_color = ui.TEXT_BLUE if can_cast else ui.TEXT_RED
+                        cost_txt = "FREE" if ab.get_stamina_cost() == 0 else f"Stamina: {ab.get_stamina_cost()}"
                     cost_surf = self.font_badge.render(cost_txt, True, cost_color)
                     self.screen.blit(cost_surf, (rect.centerx - cost_surf.get_width() // 2, rect.y + 98))
 
-                    tag = "ULTIMATE" if ab.has_dynamic_word() else f"Power: {ab.get_power()}"
+                    tag = "ULTIMATE (Lvl 3)" if is_ult else f"Power: {ab.get_power()}"
                     tag_surf = self.font_badge.render(tag, True, ui.TEXT_MUTED)
-                    self.screen.blit(tag_surf, (rect.centerx - tag_surf.get_width() // 2, rect.y + 126))
+                    self.screen.blit(tag_surf, (rect.centerx - tag_surf.get_width() // 2, rect.y + 128))
 
-        # Floating Damage/Heal Numbers
         for ft in self.floating_texts:
             surf = self.font_med.render(ft.text, True, ft.color)
             self.screen.blit(surf, (int(ft.x - surf.get_width() // 2), int(ft.y)))
 
-        # Game Over Overlay
         if self.phase == "GAME_OVER":
             overlay = pygame.Surface((WINDOW_W, WINDOW_H), pygame.SRCALPHA)
             overlay.fill((10, 12, 20, 195))
@@ -505,7 +545,7 @@ class BurgerRPGApp:
 
             won = self.battle.get_state() == rpg_core.BattleState.Victory
             banner = self.font_title.render("VICTORY!" if won else "DEFEAT!", True, ui.TEXT_GREEN if won else ui.TEXT_RED)
-            info = self.font_med.render("Press ENTER / R to Play Again  |  ESC to Change Opponent", True, ui.TEXT_PRIMARY)
+            info = self.font_med.render("Press ENTER / R to Play Again  |  ESC to Choose Opponent", True, ui.TEXT_PRIMARY)
             self.screen.blit(banner, (WINDOW_W // 2 - banner.get_width() // 2, WINDOW_H // 2 - 55))
             self.screen.blit(info, (WINDOW_W // 2 - info.get_width() // 2, WINDOW_H // 2 + 12))
 

@@ -25,14 +25,19 @@ set(CORE_SOURCES
     backend/src/AIStrategy.cpp
     backend/src/AttackAbility.cpp
     backend/src/Battle.cpp
+    backend/src/BleedEffect.cpp
     backend/src/BossAI.cpp
     backend/src/BurnEffect.cpp
     backend/src/Character.cpp
+    backend/src/CleanseHealAbility.cpp
     backend/src/Effect.cpp
     backend/src/EffectFactory.cpp
     backend/src/HealthAbility.cpp
     backend/src/PoisonEffect.cpp
+    backend/src/RegenEffect.cpp
     backend/src/SimpleAI.cpp
+    backend/src/StunEffect.cpp
+    backend/src/VampireAbility.cpp
     backend/src/WordBank.cpp
 )
 

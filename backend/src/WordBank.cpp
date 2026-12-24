@@ -6,20 +6,21 @@
 WordBank::WordBank()
     : rng(std::random_device{}())
 {
-    if (words.empty()) {
-        loadDefaults();
-    }
+    loadDefaults();
 }
 
 void WordBank::loadDefaults() {
-    words[WordDifficulty::Easy] = {
-        "mustard", "pickles", "crunchy", "kitchen", "spatula"
+    words[WordDifficulty::Level1] = {
+        "bite", "chop", "slice", "grill", "toast", "sauce", "crust", "roll"
     };
-    words[WordDifficulty::Medium] = {
-        "pepperoni", "mozzarella", "guacamole", "seasoning", "marinated"
+    words[WordDifficulty::Level2] = {
+        "mustard", "pickles", "crunchy", "kitchen", "spatula", "ketchup", "sausage", "wasabi"
     };
-    words[WordDifficulty::Hard] = {
-        "caramelization", "counterattack", "deconstruction", "gastronomy", "fermentation"
+    words[WordDifficulty::Level3] = {
+        "pepperoni", "mozzarella", "guacamole", "seasoning", "marinated", "croissant"
+    };
+    words[WordDifficulty::Level4] = {
+        "caramelization", "deconstruction", "counterattack", "pasteurization", "fermentation"
     };
 }
 
@@ -50,7 +51,7 @@ bool WordBank::loadFromFile(const std::string& filePath) {
     }
 
     std::map<WordDifficulty, std::vector<std::string>> loaded;
-    WordDifficulty currentDifficulty = WordDifficulty::Easy;
+    WordDifficulty currentDifficulty = WordDifficulty::Level1;
     bool hasSection = false;
     bool loadedAny = false;
 
@@ -61,18 +62,23 @@ bool WordBank::loadFromFile(const std::string& filePath) {
             continue;
         }
 
-        if (cleaned == "[easy]") {
-            currentDifficulty = WordDifficulty::Easy;
+        if (cleaned == "[level1]" || cleaned == "[easy]") {
+            currentDifficulty = WordDifficulty::Level1;
             hasSection = true;
             continue;
         }
-        if (cleaned == "[medium]") {
-            currentDifficulty = WordDifficulty::Medium;
+        if (cleaned == "[level2]" || cleaned == "[medium]") {
+            currentDifficulty = WordDifficulty::Level2;
             hasSection = true;
             continue;
         }
-        if (cleaned == "[hard]") {
-            currentDifficulty = WordDifficulty::Hard;
+        if (cleaned == "[level3]" || cleaned == "[hard]") {
+            currentDifficulty = WordDifficulty::Level3;
+            hasSection = true;
+            continue;
+        }
+        if (cleaned == "[level4]") {
+            currentDifficulty = WordDifficulty::Level4;
             hasSection = true;
             continue;
         }
@@ -92,50 +98,57 @@ bool WordBank::loadFromFile(const std::string& filePath) {
     return loadedAny;
 }
 
-std::string WordBank::getRandomWord(WordDifficulty difficulty) {
+std::string WordBank::getRandomWord(WordDifficulty difficulty,
+                                    const std::vector<std::string>& usedWords)
+{
     auto it = words.find(difficulty);
     if (it == words.end() || it->second.empty()) {
         return "shield";
     }
 
-    const std::vector<std::string>& list = it->second;
-    if (list.size() == 1) {
-        lastWord = list.front();
+    const std::vector<std::string>& fullList = it->second;
+
+    // Відфільтровуємо вже зайняті слова (щоб дві здібності не мали однакове слово або спільний префікс)
+    std::vector<std::string> candidates;
+    for (const std::string& w : fullList) {
+        bool conflict = false;
+        for (const std::string& used : usedWords) {
+            if (w == used || w.rfind(used, 0) == 0 || used.rfind(w, 0) == 0) {
+                conflict = true;
+                break;
+            }
+        }
+        if (!conflict) {
+            candidates.push_back(w);
+        }
+    }
+
+    const std::vector<std::string>& pool = candidates.empty() ? fullList : candidates;
+    if (pool.size() == 1) {
+        lastWord = pool.front();
         return lastWord;
     }
 
-    std::uniform_int_distribution<size_t> dist(0, list.size() - 1);
+    std::uniform_int_distribution<size_t> dist(0, pool.size() - 1);
     size_t index = dist(rng);
-    if (list[index] == lastWord) {
-        index = (index + 1) % list.size();
+    if (pool[index] == lastWord) {
+        index = (index + 1) % pool.size();
     }
 
-    lastWord = list[index];
+    lastWord = pool[index];
     return lastWord;
 }
 
-/* float WordBank::getTimeLimitForWord(const std::string& word, WordDifficulty difficulty) {
-    float baseTime = 2.5f;
-    float perChar = 0.35f;
-
+WordDifficulty WordBank::nextDifficulty(WordDifficulty difficulty) {
     switch (difficulty) {
-    case WordDifficulty::Easy:
-        baseTime = 2.5f;
-        perChar = 0.35f;
-        break;
-    case WordDifficulty::Medium:
-        baseTime = 2.2f;
-        perChar = 0.30f;
-        break;
-    case WordDifficulty::Hard:
-        baseTime = 2.0f;
-        perChar = 0.25f;
-        break;
+    case WordDifficulty::Level1: return WordDifficulty::Level2;
+    case WordDifficulty::Level2: return WordDifficulty::Level3;
+    case WordDifficulty::Level3: return WordDifficulty::Level4;
+    case WordDifficulty::Level4: return WordDifficulty::Level4;
+    default:                     return WordDifficulty::Level2;
     }
-
-    return baseTime + static_cast<float>(word.size()) * perChar;
 }
-*/
+
 float WordBank::calculateDefenseRatio(const std::string& targetWord, const std::string& typedWord) {
     std::string target = toLower(trim(targetWord));
     std::string typed = toLower(trim(typedWord));

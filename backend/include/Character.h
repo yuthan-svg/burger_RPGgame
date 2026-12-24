@@ -1,4 +1,5 @@
 #pragma once
+#include <map>
 #include <string>
 #include <vector>
 #include <memory>
@@ -18,7 +19,9 @@ private:
     int staminaRegen;
 
     std::vector<int> abilityIds;
+    std::map<int, int> abilityCooldowns;
     std::vector<std::unique_ptr<Effect>> activeEffects;
+    bool stunnedThisTurn = false;
 
 public:
     Character(std::string name, int maxHp, int baseDamage, int maxStamina, int staminaRegen);
@@ -30,6 +33,9 @@ public:
     bool isAlive() const;
     bool canUse(const Ability& ability) const;
     void spendStamina(int amount);
+    void triggerCooldown(const Ability& ability);
+    int getAbilityCooldown(int abilityId) const;
+    bool isAbilityOnCooldown(int abilityId) const;
 
     // Бойові дії
     void takeDamage(int amount);
@@ -40,6 +46,8 @@ public:
     void addEffect(std::unique_ptr<Effect> effect);
     void startTurn();
     bool isStunned() const;
+    bool hasEffect(EffectType type) const;
+    void reduceHarmfulEffects(int turns = 1);
     const std::vector<std::unique_ptr<Effect>>& getActiveEffects() const;
 
     // Здібності

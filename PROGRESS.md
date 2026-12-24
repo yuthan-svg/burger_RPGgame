@@ -83,3 +83,19 @@
   - Повноцінне десктопне вікно `1120x680` (60 FPS) на `pygame-ce`, підключене до C++ `rpg_core`.
   - Екран вибору суперника (Моб або Бос), спільний 5-секундний таймер раунду, 5 карток здібностей зі словами зверху (ульта `mega smash` щораунду змінює слово!), миттєвий друк без натискання цифр `1–5` + `Backspace`, екран відсоткового захисту на ході бота з живим підрахунком `%` блоку, тряска при ударі, спливаючі цифри шкоди/лікування, лог бою та екран перемоги/поразки.
 - **До чого це призвело:** досягнуто **Бета-версію (MVP)** — повноцінна грабельна десктопна гра на C++ + Python. Далі розширюємо гру через ООП-нащадки (сюжет, інгредієнти, 3 боси, Дуель 1v1).
+
+### [Розширення босів, ефектів і 4-рівневої системи слів — Завершено]
+- **4-рівнева система слів ([defense_words.txt](file:///d:/cursova/data/defense_words.txt), [WordBank.h](file:///d:/cursova/backend/include/WordBank.h), [WordBank.cpp](file:///d:/cursova/backend/src/WordBank.cpp)):**
+  - Слова розбито на `Level1` (базова атака), `Level2` (2-га здібність, хіл, захист), `Level3` (ультимативні), `Level4` (найважчі — для дебафу Хот-дога).
+  - На початку бою кожна здібність отримує фіксоване слово свого рівня на весь бій (без зміни щораунду, крім спец-ульт босів).
+- **Нові ефекти-нащадки `Effect` ([RegenEffect.h](file:///d:/cursova/backend/include/RegenEffect.h), [StunEffect.h](file:///d:/cursova/backend/include/StunEffect.h), [BleedEffect.h](file:///d:/cursova/backend/include/BleedEffect.h)):**
+  - `RegenEffect` — лікує 10 HP за раунд (`isHarmful() == false`).
+  - `StunEffect` — змушує пропустити 1 хід (`Character::isStunned()`).
+  - `BleedEffect` — періодична шкода + ослаблення (`weakness`).
+- **Нові здібності-нащадки `Ability` ([VampireAbility.h](file:///d:/cursova/backend/include/VampireAbility.h), [CleanseHealAbility.h](file:///d:/cursova/backend/include/CleanseHealAbility.h)) та повний ростер в [AbilityDatabase.cpp](file:///d:/cursova/backend/src/AbilityDatabase.cpp):**
+  - Моб `Minion Fries`: `Basic Attack` + `Freeburn` (50% шанс `Burn` на 1 хід через `EffectInfo::chancePercent`).
+  - Бос 1 `Burger Boss`: `Basic Attack` + `Grease Spit` (`Burn` 2х) + `Juicy Regen` (`Regen` 3x10) + ульта `Patty Smash` (`Stun` 1х).
+  - Бос 2 `Hot-Dog Boss`: `Basic Attack` + `Grill Flame` (`Burn` 2х) + `Ketchup Heal` + ульта `Sausage Skewer` (`VampireAbility` 50% + `Bleed` 2х + слова гравця на +1 рівень важчі на 1 раунд).
+  - Бос 3 `Sushi Duo` (спрощено до єдиного парного боса 1v1 без ламання дуельного рушія): `Basic Attack` + `Wasabi Strike` (`Poison` 3х) + `Helper Roll` (`CleanseHealAbility`: хіл + зменшення негативних ефектів на 1 хід + щит помічника +35% на наступний удар) + ульта `Twin Tempest` (`Stun` 1х + `Poison` 2х + зміна слів місцями на раунд після стану).
+- **Оновлено `Battle`, `BossAI`, `bindings.cpp`, `CMakeLists.txt`, `BurgerRPG.vcxproj` та `frontend/`:** усі 4 суперники доступні для вибору й тестування у вікні `pygame-ce`.
+- **Додано кулдаун ультимативних здібностей (`ULTIMATE_COOLDOWN = 2`):** усі ульти (`Level3`) і у гравця, і у босів можна застосовувати раз на 2 ходи (`Character::abilityCooldowns`, перевірка всередині `canUse()`, відображення `COOLDOWN: 1t` на картці в UI).

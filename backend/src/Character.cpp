@@ -3,6 +3,7 @@
 #include <algorithm>
 #include "AbilityDatabase.h"
 #include "PoisonEffect.h"
+#include "BleedEffect.h"
 
 Character::Character(std::string name, int maxHp, int baseDamage, int maxStamina, int staminaRegen)
 	: name(std::move(name)),
@@ -19,7 +20,22 @@ bool Character::isAlive() const {
 	return hp > 0;
 }
 bool Character::canUse(const Ability& ability) const {
-	return stamina >= ability.getStaminaCost();
+	return stamina >= ability.getStaminaCost() && !isAbilityOnCooldown(ability.getId());
+}
+
+void Character::triggerCooldown(const Ability& ability) {
+	if (ability.getCooldown() > 0) {
+		abilityCooldowns[ability.getId()] = ability.getCooldown();
+	}
+}
+
+int Character::getAbilityCooldown(int abilityId) const {
+	auto it = abilityCooldowns.find(abilityId);
+	return (it != abilityCooldowns.end()) ? it->second : 0;
+}
+
+bool Character::isAbilityOnCooldown(int abilityId) const {
+	return getAbilityCooldown(abilityId) > 0;
 }
 
 void Character::spendStamina(int amount) {
@@ -49,6 +65,8 @@ float Character::getDamageMultiplier() const {
 	for (const auto& effect : activeEffects) {
 		if (const auto* poison = dynamic_cast<const PoisonEffect*>(effect.get())) {
 			multiplier -= poison->getWeakness();
+		} else if (const auto* bleed = dynamic_cast<const BleedEffect*>(effect.get())) {
+			multiplier -= bleed->getWeakness();
 		}
 	}
 	return std::max(0.2f, multiplier);
@@ -74,11 +92,30 @@ void Character::addEffect(std::unique_ptr<Effect> effect) {
 }
 
 void Character::startTurn() {
+	stunnedThisTurn = false;
 	if (!isAlive()) {
 		return;
 	}
 
+	// Перевіряємо, чи був персонаж під ефектом Stun на початок ходу
+	for (const auto& effect : activeEffects) {
+		if (effect && effect->getType() == EffectType::Stun && !effect->isExpired()) {
+			stunnedThisTurn = true;
+			break;
+		}
+	}
+
 	stamina = std::min(maxStamina, stamina + staminaRegen);
+
+	// Зменшуємо кулдауни всіх здібностей на 1 хід
+	for (auto it = abilityCooldowns.begin(); it != abilityCooldowns.end(); ) {
+		it->second -= 1;
+		if (it->second <= 0) {
+			it = abilityCooldowns.erase(it);
+		} else {
+			++it;
+		}
+	}
 
 	for (auto& effect : activeEffects) {
 		effect->onTurnStart(*this);
@@ -86,16 +123,38 @@ void Character::startTurn() {
 			break;
 		}
 	}
-	
+
 	activeEffects.erase(
 		std::remove_if(activeEffects.begin(), activeEffects.end(),
 			[](const std::unique_ptr<Effect>& e) { return e->isExpired(); }),
-		activeEffects.end()	
+		activeEffects.end()
 	);
 }
 
 bool Character::isStunned() const {
-	return false; // покашо поки нема ефекту stun
+	return stunnedThisTurn || hasEffect(EffectType::Stun);
+}
+
+bool Character::hasEffect(EffectType type) const {
+	for (const auto& effect : activeEffects) {
+		if (effect && effect->getType() == type && !effect->isExpired()) {
+			return true;
+		}
+	}
+	return false;
+}
+
+void Character::reduceHarmfulEffects(int turns) {
+	for (auto& effect : activeEffects) {
+		if (effect && effect->isHarmful()) {
+			effect->reduceRemaining(turns);
+		}
+	}
+	activeEffects.erase(
+		std::remove_if(activeEffects.begin(), activeEffects.end(),
+			[](const std::unique_ptr<Effect>& e) { return e->isExpired(); }),
+		activeEffects.end()
+	);
 }
 
 const std::vector<std::unique_ptr<Effect>>& Character::getActiveEffects() const {

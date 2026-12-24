@@ -2,9 +2,17 @@
 #include "Character.h"
 #include <algorithm>
 
-AttackAbility::AttackAbility(int id, std::string name, std::string word, int power, int staminaCost,
-    std::vector<EffectInfo> appliedEffect, bool dynamicWord)
-    : Ability(id, std::move(name), std::move(word), power, staminaCost, std::move(appliedEffect), dynamicWord) {}
+AttackAbility::AttackAbility(int id,
+                             std::string name,
+                             std::string word,
+                             int power,
+                             int staminaCost,
+                             WordDifficulty wordLevel,
+                             std::vector<EffectInfo> appliedEffect,
+                             bool upgradesEnemyWords,
+                             bool swapsEnemyWords)
+    : Ability(id, std::move(name), std::move(word), power, staminaCost,
+              wordLevel, std::move(appliedEffect), upgradesEnemyWords, swapsEnemyWords) {}
 
 void AttackAbility::use(Character& user, Character& target, float damageReduction) const {
     float clampedReduction = std::clamp(damageReduction, 0.0f, 1.0f);

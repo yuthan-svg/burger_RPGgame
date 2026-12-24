@@ -68,12 +68,16 @@ PYBIND11_MODULE(rpg_core, m) {
 
     py::enum_<EffectType>(m, "EffectType")
         .value("Poison", EffectType::Poison)
-        .value("Burn", EffectType::Burn);
+        .value("Burn", EffectType::Burn)
+        .value("Regen", EffectType::Regen)
+        .value("Stun", EffectType::Stun)
+        .value("Bleed", EffectType::Bleed);
 
     py::enum_<WordDifficulty>(m, "WordDifficulty")
-        .value("Easy", WordDifficulty::Easy)
-        .value("Medium", WordDifficulty::Medium)
-        .value("Hard", WordDifficulty::Hard);
+        .value("Level1", WordDifficulty::Level1)
+        .value("Level2", WordDifficulty::Level2)
+        .value("Level3", WordDifficulty::Level3)
+        .value("Level4", WordDifficulty::Level4);
 
     py::enum_<BattleState>(m, "BattleState")
         .value("PlayerTurn", BattleState::PlayerTurn)
@@ -85,7 +89,8 @@ PYBIND11_MODULE(rpg_core, m) {
     py::class_<EffectInfo>(m, "EffectInfo")
         .def_readonly("type", &EffectInfo::type)
         .def_readonly("power", &EffectInfo::power)
-        .def_readonly("duration", &EffectInfo::duration);
+        .def_readonly("duration", &EffectInfo::duration)
+        .def_readonly("chance_percent", &EffectInfo::chancePercent);
 
     py::class_<ActiveEffectInfo>(m, "ActiveEffectInfo")
         .def_readonly("type", &ActiveEffectInfo::type)
@@ -113,10 +118,12 @@ PYBIND11_MODULE(rpg_core, m) {
         .def_readonly("time_limit", &DefensePrompt::timeLimit)
         .def_readonly("enemy_ability_id", &DefensePrompt::enemyAbilityId)
         .def_readonly("enemy_ability_name", &DefensePrompt::enemyAbilityName)
-        .def_readonly("enemy_typing_failed", &DefensePrompt::enemyTypingFailed);
+        .def_readonly("enemy_typing_failed", &DefensePrompt::enemyTypingFailed)
+        .def_readonly("enemy_stunned", &DefensePrompt::enemyStunned);
 
     py::class_<TurnResult>(m, "TurnResult")
         .def_readonly("success", &TurnResult::success)
+        .def_readonly("skipped_by_stun", &TurnResult::skippedByStun)
         .def_readonly("damage_dealt", &TurnResult::damageDealt)
         .def_readonly("healed_amount", &TurnResult::healedAmount)
         .def_readonly("blocked_percent", &TurnResult::blockedPercent)
@@ -129,8 +136,11 @@ PYBIND11_MODULE(rpg_core, m) {
         .def("get_word", &Ability::getWord, py::return_value_policy::copy)
         .def("get_stamina_cost", &Ability::getStaminaCost)
         .def("get_power", &Ability::getPower)
+        .def("get_cooldown", &Ability::getCooldown)
         .def("get_time_limit", &Ability::getTimeLimit)
-        .def("has_dynamic_word", &Ability::hasDynamicWord)
+        .def("get_word_level", &Ability::getWordLevel)
+        .def("does_upgrade_enemy_words", &Ability::doesUpgradeEnemyWords)
+        .def("does_swap_enemy_words", &Ability::doesSwapEnemyWords)
         .def("get_effects", &Ability::getEffects, py::return_value_policy::copy);
 
     py::class_<AbilityDatabase>(m, "AbilityDatabase")
@@ -141,6 +151,8 @@ PYBIND11_MODULE(rpg_core, m) {
     py::class_<Character>(m, "Character")
         .def("is_alive", &Character::isAlive)
         .def("can_use", &Character::canUse)
+        .def("get_ability_cooldown", &Character::getAbilityCooldown, py::arg("ability_id"))
+        .def("is_ability_on_cooldown", &Character::isAbilityOnCooldown, py::arg("ability_id"))
         .def("has_ability", &Character::hasAbility)
         .def("get_ability_ids", &Character::getAbilityIds, py::return_value_policy::copy)
         .def("get_name", &Character::getName, py::return_value_policy::copy)
@@ -179,13 +191,15 @@ PYBIND11_MODULE(rpg_core, m) {
         .def("get_round_time", &Battle::getRoundTime)
         .def("get_current_turn_words", &Battle::getCurrentTurnWords, py::return_value_policy::copy)
         .def("get_ability_word_for_turn", &Battle::getAbilityWordForTurn, py::arg("ability_id"))
+        .def("are_words_harder_this_turn", &Battle::areWordsHarderThisTurn)
+        .def("are_words_swapped_this_turn", &Battle::areWordsSwappedThisTurn)
         .def("is_finished", &Battle::isFinished);
 
     m.def("create_battle", &createBattleFromConfig,
           py::arg("player_cfg"),
           py::arg("enemy_cfg"),
           py::arg("use_boss_ai") = false,
-          py::arg("difficulty") = WordDifficulty::Easy,
+          py::arg("difficulty") = WordDifficulty::Level2,
           py::arg("words_file_path") = "data/defense_words.txt",
           "Create a Battle instance with CharacterConfig for player and enemy.");
 }

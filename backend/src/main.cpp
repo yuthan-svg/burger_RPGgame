@@ -34,6 +34,9 @@ std::string effectTypeToString(EffectType type) {
     switch (type) {
     case EffectType::Poison: return "Poison";
     case EffectType::Burn:   return "Burn";
+    case EffectType::Regen:  return "Regen";
+    case EffectType::Stun:   return "Stun";
+    case EffectType::Bleed:  return "Bleed";
     default:                 return "Unknown";
     }
 }
@@ -71,9 +74,11 @@ int main() {
 
     std::cout << "=== BURGER TYPING COMBAT RPG (Console Test) ===\n";
     std::cout << "Choose opponent:\n";
-    std::cout << "  1. Minion Fries (SimpleAI, Easy defense words)\n";
-    std::cout << "  2. Hot-Dog Boss (BossAI, Medium defense words)\n";
-    std::cout << "Your choice (1 or 2): ";
+    std::cout << "  1. Minion Fries (SimpleAI)\n";
+    std::cout << "  2. Burger Boss\n";
+    std::cout << "  3. Hot-Dog Boss\n";
+    std::cout << "  4. Sushi Duo\n";
+    std::cout << "Your choice (1-4): ";
 
     int mode = 1;
     if (!(std::cin >> mode)) {
@@ -82,37 +87,33 @@ int main() {
     }
     std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
 
-    Character player("Hero Burger", 120, 10, 100, 20);
-    player.learnAbility(1); // attack (0 stamina)
-    player.learnAbility(2); // hot sauce (Burn)
-    player.learnAbility(3); // wasabi (Poison)
-    player.learnAbility(4); // quick bite (Heal)
-    player.learnAbility(5); // mega smash (Ultimate - dynamic word)
+    Character player("Hero Sandwich", 130, 10, 100, 22);
+    player.learnAbility(1);  // Basic Attack (Level 1)
+    player.learnAbility(10); // Grease Spit (Level 2)
+    player.learnAbility(4);  // Quick Bite (Level 2)
+    player.learnAbility(12); // Patty Smash (Level 3)
 
-    Character enemy = (mode == 2)
-        ? Character("Hot-Dog Boss", 140, 10, 100, 25)
-        : Character("Minion Fries", 80, 6, 60, 15);
-
+    Character enemy("Minion Fries", 85, 6, 60, 15);
     if (mode == 2) {
-        enemy.learnAbility(1);
-        enemy.learnAbility(2);
-        enemy.learnAbility(3);
-        enemy.learnAbility(4);
+        enemy = Character("Burger Boss", 135, 9, 100, 22);
+        for (int id : { 1, 10, 11, 12 }) enemy.learnAbility(id);
+    } else if (mode == 3) {
+        enemy = Character("Hot-Dog Boss", 145, 10, 100, 24);
+        for (int id : { 1, 20, 21, 22 }) enemy.learnAbility(id);
+    } else if (mode == 4) {
+        enemy = Character("Sushi Duo", 150, 9, 110, 25);
+        for (int id : { 1, 30, 31, 32 }) enemy.learnAbility(id);
     } else {
-        enemy.learnAbility(1);
-        enemy.learnAbility(2);
+        for (int id : { 1, 2 }) enemy.learnAbility(id);
     }
 
-    std::unique_ptr<AIStrategy> ai = (mode == 2)
+    std::unique_ptr<AIStrategy> ai = (mode >= 2)
         ? std::unique_ptr<AIStrategy>(std::make_unique<BossAI>())
         : std::unique_ptr<AIStrategy>(std::make_unique<SimpleAI>());
 
-    WordDifficulty diff = (mode == 2) ? WordDifficulty::Medium : WordDifficulty::Easy;
-
-    Battle battle(std::move(player), std::move(enemy), std::move(ai), diff);
+    Battle battle(std::move(player), std::move(enemy), std::move(ai), WordDifficulty::Level2);
 
     while (!battle.isFinished()) {
-        // 1. Початок ходу гравця
         TurnResult startRes = battle.startPlayerTurn();
         printBattleHud(battle);
         if (!startRes.message.empty()) {
@@ -122,73 +123,59 @@ int main() {
             break;
         }
 
-        // 2. Вибір здібності гравцем
-        const auto& abilityIds = battle.getPlayer().getAbilityIds();
-        int chosenAbilityId = -1;
+        if (!startRes.skippedByStun) {
+            const auto& abilityIds = battle.getPlayer().getAbilityIds();
+            int chosenAbilityId = -1;
 
-        while (chosenAbilityId == -1) {
-            std::cout << "\nChoose ability (round time: " << std::fixed << std::setprecision(1)
-                      << battle.getRoundTime() << "s):\n";
-            for (size_t i = 0; i < abilityIds.size(); ++i) {
-                const Ability& ab = AbilityDatabase::getById(abilityIds[i]);
-                std::string turnWord = battle.getAbilityWordForTurn(ab.getId());
-                std::cout << "  " << (i + 1) << ". " << ab.getName()
-                          << " -> word: '" << turnWord << "'"
-                          << " [cost: " << ab.getStaminaCost() << "]"
-                          << (ab.hasDynamicWord() ? " [ULTIMATE]" : "") << "\n";
-            }
-            std::cout << "Enter number (1-" << abilityIds.size() << "): ";
+            while (chosenAbilityId == -1) {
+                std::cout << "\nChoose ability:\n";
+                for (size_t i = 0; i < abilityIds.size(); ++i) {
+                    const Ability& ab = AbilityDatabase::getById(abilityIds[i]);
+                    int cd = battle.getPlayer().getAbilityCooldown(ab.getId());
+                    std::cout << "  " << (i + 1) << ". " << ab.getName()
+                              << " -> word: '" << battle.getAbilityWordForTurn(ab.getId()) << "'"
+                              << " [cost: " << ab.getStaminaCost() << "]"
+                              << (cd > 0 ? " [CD: " + std::to_string(cd) + "t]" : "") << "\n";
+                }
+                std::cout << "Enter number (1-" << abilityIds.size() << "): ";
 
-            int choice = 0;
-            if (!(std::cin >> choice)) {
-                std::cin.clear();
+                int choice = 0;
+                if (!(std::cin >> choice)) {
+                    std::cin.clear();
+                    std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+                    continue;
+                }
                 std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
-                std::cout << "Invalid input.\n";
-                continue;
-            }
-            std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
 
-            if (choice < 1 || choice > static_cast<int>(abilityIds.size())) {
-                std::cout << "Number out of range.\n";
-                continue;
+                if (choice < 1 || choice > static_cast<int>(abilityIds.size())) {
+                    continue;
+                }
+                int candidateId = abilityIds[choice - 1];
+                if (!battle.getPlayer().canUse(AbilityDatabase::getById(candidateId))) {
+                    std::cout << "Not enough stamina!\n";
+                    continue;
+                }
+                chosenAbilityId = candidateId;
             }
 
-            int candidateId = abilityIds[choice - 1];
-            const Ability& ab = AbilityDatabase::getById(candidateId);
-            if (!battle.getPlayer().canUse(ab)) {
-                std::cout << "Not enough stamina! Choose another ability.\n";
-                continue;
+            std::string targetWord = battle.getAbilityWordForTurn(chosenAbilityId);
+            std::cout << "\n>>> TYPE (" << std::fixed << std::setprecision(1)
+                      << battle.getRoundTime() << "s): " << targetWord << "\n> ";
+
+            auto tStart = std::chrono::steady_clock::now();
+            std::string typed;
+            std::getline(std::cin, typed);
+            float elapsed = std::chrono::duration<float>(std::chrono::steady_clock::now() - tStart).count();
+
+            bool ok = (toLowerTrim(typed) == toLowerTrim(targetWord)) && (elapsed <= battle.getRoundTime());
+            TurnResult playerRes = battle.executePlayerAbility(chosenAbilityId, ok);
+            std::cout << "[Player] " << playerRes.message << "\n";
+
+            if (battle.isFinished()) {
+                break;
             }
-            chosenAbilityId = candidateId;
         }
 
-        // 3. Фаза друку здібності (бінарний успіх)
-        const Ability& chosenAbility = AbilityDatabase::getById(chosenAbilityId);
-        std::string targetWord = battle.getAbilityWordForTurn(chosenAbilityId);
-        std::cout << "\n>>> TYPE TO CAST (" << std::fixed << std::setprecision(1)
-                  << battle.getRoundTime() << "s): " << targetWord << "\n> ";
-
-        auto tStart = std::chrono::steady_clock::now();
-        std::string typed;
-        std::getline(std::cin, typed);
-        auto tEnd = std::chrono::steady_clock::now();
-        float elapsed = std::chrono::duration<float>(tEnd - tStart).count();
-
-        bool exactMatch = (toLowerTrim(typed) == toLowerTrim(targetWord));
-        bool inTime = (elapsed <= battle.getRoundTime());
-        bool typingSucceeded = exactMatch && inTime;
-
-        std::cout << "Elapsed: " << std::fixed << std::setprecision(2) << elapsed << "s | "
-                  << (typingSucceeded ? "SUCCESS!" : (inTime ? "WRONG WORD!" : "TIME'S UP!")) << "\n";
-
-        TurnResult playerRes = battle.executePlayerAbility(chosenAbilityId, typingSucceeded);
-        std::cout << "[Player] " << playerRes.message << "\n";
-
-        if (battle.isFinished()) {
-            break;
-        }
-
-        // 4. Хід ворога + захист гравця
         DefensePrompt prompt = battle.prepareEnemyTurn();
         if (battle.isFinished()) {
             std::cout << "[Enemy] " << battle.getEnemy().getName() << " fell to active effects!\n";
@@ -198,25 +185,18 @@ int main() {
         TurnResult enemyRes;
         if (prompt.needsDefense) {
             std::cout << "\n!!! " << battle.getEnemy().getName() << " uses '" << prompt.enemyAbilityName << "'!\n";
-            std::cout << ">>> TYPE TO DEFEND (" << std::fixed << std::setprecision(1)
+            std::cout << ">>> DEFEND (" << std::fixed << std::setprecision(1)
                       << prompt.timeLimit << "s): " << prompt.word << "\n> ";
 
             auto dStart = std::chrono::steady_clock::now();
             std::string defenseTyped;
             std::getline(std::cin, defenseTyped);
-            auto dEnd = std::chrono::steady_clock::now();
-            float dElapsed = std::chrono::duration<float>(dEnd - dStart).count();
+            float dElapsed = std::chrono::duration<float>(std::chrono::steady_clock::now() - dStart).count();
 
-            if (dElapsed <= prompt.timeLimit) {
-                float ratio = WordBank::calculateDefenseRatio(prompt.word, defenseTyped);
-                std::cout << "Defense time: " << std::fixed << std::setprecision(2) << dElapsed
-                          << "s | Accuracy: " << static_cast<int>(ratio * 100.0f) << "%\n";
-                enemyRes = battle.resolveEnemyTurn(ratio);
-            } else {
-                std::cout << "Defense time: " << std::fixed << std::setprecision(2) << dElapsed
-                          << "s | TIME'S UP! (0% block)\n";
-                enemyRes = battle.resolveEnemyTurn(0.0f);
-            }
+            float ratio = (dElapsed <= prompt.timeLimit)
+                ? WordBank::calculateDefenseRatio(prompt.word, defenseTyped)
+                : 0.0f;
+            enemyRes = battle.resolveEnemyTurn(ratio);
         } else {
             enemyRes = battle.resolveEnemyTurn(0.0f);
         }
@@ -225,13 +205,7 @@ int main() {
     }
 
     std::cout << "\n========================================\n";
-    if (battle.getState() == BattleState::Victory) {
-        std::cout << "VICTORY! " << battle.getPlayer().getName() << " defeated "
-                  << battle.getEnemy().getName() << "!\n";
-    } else {
-        std::cout << "DEFEAT! " << battle.getEnemy().getName() << " won.\n";
-    }
+    std::cout << (battle.getState() == BattleState::Victory ? "VICTORY!\n" : "DEFEAT!\n");
     std::cout << "========================================\n";
-
     return 0;
 }
