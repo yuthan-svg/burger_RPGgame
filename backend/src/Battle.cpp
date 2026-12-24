@@ -189,6 +189,9 @@ TurnResult Battle::executePlayerAbility(int abilityId, bool typingSucceeded) {
     if (dynamic_cast<const CleanseHealAbility*>(&ability) != nullptr) {
         playerHelperShield = HELPER_SHIELD_BONUS;
     }
+    if (ability.doesUpgradeEnemyWords() || ability.doesSwapEnemyWords()) {
+        enemyWordCurseNextTurn = true;
+    }
 
     result.success = true;
     result.damageDealt = std::max(0, enemyHpBefore - enemy.getHp());
@@ -261,6 +264,13 @@ DefensePrompt Battle::prepareEnemyTurn() {
     }
 
     pendingEnemyDecision = enemyAI->chooseAction(enemy, player);
+    // Якщо гравець ускладнив або перемішав слова боту своєю ультою — 35% шанс, що бот зіб'ється при друці
+    if (enemyWordCurseNextTurn) {
+        enemyWordCurseNextTurn = false;
+        if (pendingEnemyDecision.abilityId != -1 && (turnNumber * 37 + enemy.getHp() * 13) % 100 < 35) {
+            pendingEnemyDecision = { -1, true };
+        }
+    }
     prompt.enemyAbilityId = pendingEnemyDecision.abilityId;
     prompt.enemyTypingFailed = pendingEnemyDecision.typingFailed;
 

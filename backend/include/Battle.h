@@ -64,6 +64,7 @@ private:
     // Додатковий захист на наступний удар після Helper Roll (другий Суші приймає удар)
     float playerHelperShield = 0.0f;
     float enemyHelperShield = 0.0f;
+    bool enemyWordCurseNextTurn = false;
 
     void initBaseAbilityWords();
     void refreshPlayerTurnWords();

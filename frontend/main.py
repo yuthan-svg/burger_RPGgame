@@ -16,32 +16,61 @@ WINDOW_W = 1120
 WINDOW_H = 680
 FPS = 60
 
-OPPONENTS = [
+# Гравці, за яких можна грати (3 боси + головний герой)
+PLAYABLE_FIGHTERS = [
+    {
+        "key": "sandwich",
+        "name": "Hero Sandwich",
+        "sub": "Balanced | Burn + Heal + Stun",
+        "cfg": ("Hero Sandwich", 135, 10, 100, 22, [1, 10, 4, 12]),
+    },
+    {
+        "key": "burger",
+        "name": "Burger",
+        "sub": "Tanky | Burn + Regen 3x10 + Stun",
+        "cfg": ("Burger", 135, 9, 100, 22, [1, 10, 11, 12]),
+    },
+    {
+        "key": "hotdog",
+        "name": "Hot-Dog",
+        "sub": "Aggressive | Burn + Vampire/Bleed",
+        "cfg": ("Hot-Dog", 145, 10, 100, 24, [1, 20, 21, 22]),
+    },
+    {
+        "key": "sushi",
+        "name": "Sushi Duo",
+        "sub": "Tactical | Poison + Cleanse + Swap",
+        "cfg": ("Sushi Duo", 150, 9, 110, 25, [1, 30, 31, 32]),
+    },
+]
+
+# Суперники (моб + 3 боси)
+ENEMY_FIGHTERS = [
     {
         "key": "fries",
-        "title": "[1] Minion Fries",
+        "name": "Minion Fries",
         "sub": "SimpleAI | Freeburn (50% Burn)",
         "cfg": ("Minion Fries", 85, 6, 60, 15, [1, 2]),
         "boss_ai": False,
     },
     {
         "key": "burger",
-        "title": "[2] Burger Boss",
-        "sub": "Burn + Regen (3x10) + Stun Ult",
+        "name": "Burger Boss",
+        "sub": "BossAI | Burn + Regen + Stun",
         "cfg": ("Burger Boss", 135, 9, 100, 22, [1, 10, 11, 12]),
         "boss_ai": True,
     },
     {
         "key": "hotdog",
-        "title": "[3] Hot-Dog Boss",
-        "sub": "Burn + Heal + Vampire/Bleed Ult",
+        "name": "Hot-Dog Boss",
+        "sub": "BossAI | Burn + Vampire/Bleed",
         "cfg": ("Hot-Dog Boss", 145, 10, 100, 24, [1, 20, 21, 22]),
         "boss_ai": True,
     },
     {
         "key": "sushi",
-        "title": "[4] Sushi Duo",
-        "sub": "Poison + Cleanse/Shield + Swap Ult",
+        "name": "Sushi Duo",
+        "sub": "BossAI | Poison + Cleanse + Swap",
         "cfg": ("Sushi Duo", 150, 9, 110, 25, [1, 30, 31, 32]),
         "boss_ai": True,
     },
@@ -73,8 +102,10 @@ class BurgerRPGApp:
 
         rpg_core.AbilityDatabase.init()
 
-        self.phase = "SELECT"
-        self.selected_idx = 1
+        self.phase = "SELECT_PLAYER"
+        self.player_idx = 0
+        self.enemy_idx = 1
+        self.player_sprite_key = "sandwich"
         self.enemy_sprite_key = "burger"
         self.battle: rpg_core.Battle | None = None
 
@@ -91,7 +122,7 @@ class BurgerRPGApp:
         self.enemy_shake = 0.0
         self.anim_time = 0.0
 
-        self.select_cards = [pygame.Rect(55 + i * 258, 220, 238, 240) for i in range(4)]
+        self.select_cards = [pygame.Rect(55 + i * 258, 220, 238, 245) for i in range(4)]
 
     def add_log(self, msg: str) -> None:
         if not msg:
@@ -103,20 +134,29 @@ class BurgerRPGApp:
     def spawn_float(self, text: str, x: float, y: float, color: tuple[int, int, int]) -> None:
         self.floating_texts.append(FloatingText(text=text, x=x, y=y, color=color))
 
-    def start_battle(self, index: int) -> None:
-        self.selected_idx = index
-        spec = OPPONENTS[index]
-        self.enemy_sprite_key = spec["key"]
+    def start_battle(self, player_idx: int, enemy_idx: int) -> None:
+        self.player_idx = player_idx
+        self.enemy_idx = enemy_idx
 
-        # Герой (Бутерброд) з 4 здібностями різних рівнів слів (1, 2, 2, 3)
-        player_cfg = rpg_core.CharacterConfig("Hero Sandwich", 135, 10, 100, 22, [1, 10, 4, 12])
-        enemy_cfg = rpg_core.CharacterConfig(*spec["cfg"])
+        p_spec = PLAYABLE_FIGHTERS[player_idx]
+        e_spec = ENEMY_FIGHTERS[enemy_idx]
+
+        self.player_sprite_key = p_spec["key"]
+        self.enemy_sprite_key = e_spec["key"]
+
+        p_name, p_hp, p_dmg, p_stam, p_reg, p_abs = p_spec["cfg"]
+        e_name, e_hp, e_dmg, e_stam, e_reg, e_abs = e_spec["cfg"]
+        if p_name == e_name:
+            e_name = f"Evil {e_name}"
+
+        player_cfg = rpg_core.CharacterConfig(p_name, p_hp, p_dmg, p_stam, p_reg, p_abs)
+        enemy_cfg = rpg_core.CharacterConfig(e_name, e_hp, e_dmg, e_stam, e_reg, e_abs)
 
         words_path = os.path.join(os.path.dirname(FRONTEND_DIR), "data", "defense_words.txt")
         self.battle = rpg_core.create_battle(
             player_cfg,
             enemy_cfg,
-            use_boss_ai=spec["boss_ai"],
+            use_boss_ai=e_spec["boss_ai"],
             difficulty=rpg_core.WordDifficulty.Level2,
             words_file_path=words_path,
         )
@@ -239,23 +279,38 @@ class BurgerRPGApp:
         if event.type == pygame.QUIT:
             return False
 
-        if self.phase == "SELECT":
+        if self.phase == "SELECT_PLAYER":
             if event.type == pygame.KEYDOWN:
                 for i, key in enumerate((pygame.K_1, pygame.K_2, pygame.K_3, pygame.K_4)):
                     if event.key == key:
-                        self.start_battle(i)
+                        self.player_idx = i
+                        self.phase = "SELECT_ENEMY"
             elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                 for i, rect in enumerate(self.select_cards):
                     if rect.collidepoint(event.pos):
-                        self.start_battle(i)
+                        self.player_idx = i
+                        self.phase = "SELECT_ENEMY"
+            return True
+
+        if self.phase == "SELECT_ENEMY":
+            if event.type == pygame.KEYDOWN:
+                if event.key == pygame.K_ESCAPE:
+                    self.phase = "SELECT_PLAYER"
+                for i, key in enumerate((pygame.K_1, pygame.K_2, pygame.K_3, pygame.K_4)):
+                    if event.key == key:
+                        self.start_battle(self.player_idx, i)
+            elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                for i, rect in enumerate(self.select_cards):
+                    if rect.collidepoint(event.pos):
+                        self.start_battle(self.player_idx, i)
             return True
 
         if self.phase == "GAME_OVER":
             if event.type == pygame.KEYDOWN:
                 if event.key in (pygame.K_RETURN, pygame.K_r):
-                    self.start_battle(self.selected_idx)
+                    self.start_battle(self.player_idx, self.enemy_idx)
                 elif event.key == pygame.K_ESCAPE:
-                    self.phase = "SELECT"
+                    self.phase = "SELECT_PLAYER"
             return True
 
         if event.type == pygame.KEYDOWN and self.phase in ("PLAYER_TURN", "DEFENSE_TURN"):
@@ -310,18 +365,31 @@ class BurgerRPGApp:
             if self.pause_left <= 0.0:
                 self.begin_player_turn()
 
-    def draw_select_screen(self) -> None:
+    def draw_fighter_select_screen(self, picking_enemy: bool) -> None:
         self.screen.fill(ui.BG_COLOR)
-        title = self.font_title.render("BURGER TYPING COMBAT RPG — CHOOSE OPPONENT", True, ui.TEXT_AMBER)
-        sub = self.font_small.render("Click a fighter card or press 1 / 2 / 3 / 4", True, ui.TEXT_MUTED)
-        self.screen.blit(title, (WINDOW_W // 2 - title.get_width() // 2, 70))
-        self.screen.blit(sub, (WINDOW_W // 2 - sub.get_width() // 2, 120))
+        if not picking_enemy:
+            title_str = "STEP 1: CHOOSE YOUR FIGHTER"
+            title_col = ui.TEXT_GREEN
+            sub_str = "Click a card or press 1 / 2 / 3 / 4"
+            roster = PLAYABLE_FIGHTERS
+        else:
+            chosen = PLAYABLE_FIGHTERS[self.player_idx]["name"]
+            title_str = f"STEP 2: CHOOSE OPPONENT  (Playing as: {chosen})"
+            title_col = ui.TEXT_AMBER
+            sub_str = "Click an opponent or press 1 / 2 / 3 / 4   |   ESC to go back"
+            roster = ENEMY_FIGHTERS
+
+        title = self.font_title.render(title_str, True, title_col)
+        sub = self.font_small.render(sub_str, True, ui.TEXT_MUTED)
+        self.screen.blit(title, (WINDOW_W // 2 - title.get_width() // 2, 68))
+        self.screen.blit(sub, (WINDOW_W // 2 - sub.get_width() // 2, 118))
 
         mouse = pygame.mouse.get_pos()
-        for i, spec in enumerate(OPPONENTS):
+        for i, spec in enumerate(roster):
             rect = self.select_cards[i]
             hovered = rect.collidepoint(mouse)
-            border = ui.CARD_ULT_BORDER if hovered else ui.PANEL_BORDER
+            hover_col = ui.CARD_ULT_BORDER if picking_enemy else ui.CARD_MATCH_BORDER
+            border = hover_col if hovered else ui.PANEL_BORDER
             pygame.draw.rect(self.screen, ui.PANEL_BG, rect, border_radius=14)
             pygame.draw.rect(self.screen, border, rect, width=3 if hovered else 2, border_radius=14)
 
@@ -332,10 +400,15 @@ class BurgerRPGApp:
                 rect.y + 92,
                 math.sin(self.anim_time * 3 + i) * 3,
             )
-            t_surf = self.font_med.render(spec["title"], True, ui.TEXT_PRIMARY)
+            t_surf = self.font_med.render(f"[{i + 1}] {spec['name']}", True, ui.TEXT_PRIMARY)
             s_surf = self.font_badge.render(spec["sub"], True, ui.TEXT_MUTED)
-            self.screen.blit(t_surf, (rect.centerx - t_surf.get_width() // 2, rect.y + 165))
-            self.screen.blit(s_surf, (rect.centerx - s_surf.get_width() // 2, rect.y + 198))
+            hp_val = spec["cfg"][1]
+            dmg_val = spec["cfg"][2]
+            stat_surf = self.font_badge.render(f"HP: {hp_val}  |  Base DMG: {dmg_val}", True, ui.TEXT_BLUE)
+
+            self.screen.blit(t_surf, (rect.centerx - t_surf.get_width() // 2, rect.y + 158))
+            self.screen.blit(s_surf, (rect.centerx - s_surf.get_width() // 2, rect.y + 188))
+            self.screen.blit(stat_surf, (rect.centerx - stat_surf.get_width() // 2, rect.y + 214))
 
     def draw_battle_screen(self) -> None:
         assert self.battle is not None
@@ -400,7 +473,7 @@ class BurgerRPGApp:
         e_shake_x = int(math.sin(self.anim_time * 60) * 9) if self.enemy_shake > 0 else 0
         bob = math.sin(self.anim_time * 3.0) * 4.0
 
-        ui.draw_character_sprite(self.screen, "sandwich", 265 + p_shake_x, 260, bob)
+        ui.draw_character_sprite(self.screen, self.player_sprite_key, 265 + p_shake_x, 260, bob)
         ui.draw_character_sprite(self.screen, self.enemy_sprite_key, 855 + e_shake_x, 260, -bob)
 
         # Battle Log
@@ -413,7 +486,7 @@ class BurgerRPGApp:
             surf = self.font_badge.render(clipped, True, color)
             self.screen.blit(surf, (log_rect.x + 12, log_rect.y + 12 + i * 28))
 
-        # Word Curse Warning Banner (Hot-Dog Bleed or Sushi Swap!)
+        # Word Curse Warning Banner
         if self.phase == "PLAYER_TURN":
             if self.battle.are_words_harder_this_turn():
                 warn = self.font_badge.render("BLEED CURSE: ALL ABILITY WORDS ARE +1 LEVEL HARDER THIS ROUND!", True, ui.TEXT_RED)
@@ -545,7 +618,7 @@ class BurgerRPGApp:
 
             won = self.battle.get_state() == rpg_core.BattleState.Victory
             banner = self.font_title.render("VICTORY!" if won else "DEFEAT!", True, ui.TEXT_GREEN if won else ui.TEXT_RED)
-            info = self.font_med.render("Press ENTER / R to Play Again  |  ESC to Choose Opponent", True, ui.TEXT_PRIMARY)
+            info = self.font_med.render("Press ENTER / R to Rematch  |  ESC to Character Select", True, ui.TEXT_PRIMARY)
             self.screen.blit(banner, (WINDOW_W // 2 - banner.get_width() // 2, WINDOW_H // 2 - 55))
             self.screen.blit(info, (WINDOW_W // 2 - info.get_width() // 2, WINDOW_H // 2 + 12))
 
@@ -559,8 +632,10 @@ class BurgerRPGApp:
                     break
             self.update(dt)
 
-            if self.phase == "SELECT":
-                self.draw_select_screen()
+            if self.phase == "SELECT_PLAYER":
+                self.draw_fighter_select_screen(picking_enemy=False)
+            elif self.phase == "SELECT_ENEMY":
+                self.draw_fighter_select_screen(picking_enemy=True)
             else:
                 self.draw_battle_screen()
 
