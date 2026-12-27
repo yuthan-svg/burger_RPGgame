@@ -25,3 +25,11 @@ void VampireAbility::use(Character& user, Character& target, float damageReducti
         user.heal(healAmount);
     }
 }
+
+std::unique_ptr<Ability> VampireAbility::cloneWeakened(int newId) const {
+    int weakPower = std::max(1, static_cast<int>(power * 0.65f));
+    float weakLifesteal = lifestealRatio * 0.7f;
+    return std::make_unique<VampireAbility>(
+        newId, name, word, weakPower, staminaCost, wordLevel,
+        weakLifesteal, makeWeakenedEffects(), upgradesEnemyWords);
+}

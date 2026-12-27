@@ -10,8 +10,11 @@
 #include "AIStrategy.h"
 #include "Battle.h"
 #include "BossAI.h"
+#include "Campaign.h"
 #include "Character.h"
 #include "Effect.h"
+#include "Encounter.h"
+#include "Ingredient.h"
 #include "SimpleAI.h"
 #include "WordBank.h"
 
@@ -192,7 +195,7 @@ PYBIND11_MODULE(rpg_core, m) {
         .def("get_current_turn_words", &Battle::getCurrentTurnWords, py::return_value_policy::copy)
         .def("get_ability_word_for_turn", &Battle::getAbilityWordForTurn, py::arg("ability_id"))
         .def("are_words_harder_this_turn", &Battle::areWordsHarderThisTurn)
-        .def("are_words_swapped_this_turn", &Battle::areWordsSwappedThisTurn)
+        .def("are_words_masked_this_turn", &Battle::areWordsMaskedThisTurn)
         .def("is_finished", &Battle::isFinished);
 
     m.def("create_battle", &createBattleFromConfig,
@@ -202,4 +205,43 @@ PYBIND11_MODULE(rpg_core, m) {
           py::arg("difficulty") = WordDifficulty::Level2,
           py::arg("words_file_path") = "data/defense_words.txt",
           "Create a Battle instance with CharacterConfig for player and enemy.");
+
+    py::class_<Ingredient>(m, "Ingredient")
+        .def("is_valid", &Ingredient::isValid)
+        .def("get_name", &Ingredient::getName, py::return_value_policy::copy)
+        .def("get_granted_ability_id", &Ingredient::getGrantedAbilityId)
+        .def("get_bonus_hp", &Ingredient::getBonusHp)
+        .def("get_bonus_damage", &Ingredient::getBonusDamage);
+
+    py::class_<Encounter>(m, "Encounter")
+        .def_readonly("stage_index", &Encounter::stageIndex)
+        .def_readonly("enemy_name", &Encounter::enemyName)
+        .def_readonly("sprite_key", &Encounter::spriteKey)
+        .def_readonly("is_boss", &Encounter::isBoss)
+        .def_readonly("max_hp", &Encounter::maxHp)
+        .def_readonly("base_damage", &Encounter::baseDamage)
+        .def_readonly("dropped_ingredient", &Encounter::droppedIngredient)
+        .def_readonly("reward_text", &Encounter::rewardText);
+
+    py::class_<Campaign>(m, "Campaign")
+        .def(py::init<std::string>(), py::arg("save_file_path") = "data/save.txt")
+        .def("reset_new_campaign", &Campaign::resetNewCampaign)
+        .def("load_progress", &Campaign::loadProgress)
+        .def("save_progress", &Campaign::saveProgress)
+        .def("has_save_file", &Campaign::hasSaveFile)
+        .def("create_stage_battle", &Campaign::createStageBattle,
+             py::arg("stage_index"),
+             py::arg("words_file_path") = "data/defense_words.txt")
+        .def("complete_stage", &Campaign::completeStage, py::arg("stage_index"))
+        .def("get_current_stage", &Campaign::getCurrentStage)
+        .def("get_total_stages", &Campaign::getTotalStages)
+        .def("is_completed", &Campaign::isCompleted)
+        .def("get_hero_level", &Campaign::getHeroLevel)
+        .def("get_hero_max_hp", &Campaign::getHeroMaxHp)
+        .def("get_hero_base_damage", &Campaign::getHeroBaseDamage)
+        .def("get_hero_ability_ids", &Campaign::getHeroAbilityIds, py::return_value_policy::copy)
+        .def("get_collected_ingredients", &Campaign::getCollectedIngredients, py::return_value_policy::copy)
+        .def("get_hero_sprite_key", &Campaign::getHeroSpriteKey)
+        .def("get_stages", &Campaign::getStages, py::return_value_policy::copy)
+        .def("get_stage", &Campaign::getStage, py::return_value_policy::reference_internal);
 }

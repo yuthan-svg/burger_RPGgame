@@ -21,3 +21,10 @@ void AttackAbility::use(Character& user, Character& target, float damageReductio
     target.takeDamage(totalDamage);
     applyEffectsTo(target);
 }
+
+std::unique_ptr<Ability> AttackAbility::cloneWeakened(int newId) const {
+    int weakPower = std::max(1, static_cast<int>(power * 0.65f));
+    return std::make_unique<AttackAbility>(
+        newId, name, word, weakPower, staminaCost, wordLevel,
+        makeWeakenedEffects(), upgradesEnemyWords, swapsEnemyWords);
+}

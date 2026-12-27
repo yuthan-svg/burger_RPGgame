@@ -34,6 +34,7 @@
     <ClCompile Include="..\src\EffectFactory.cpp" />
     <ClCompile Include="..\src\Encounter.cpp" />
     <ClCompile Include="..\src\HealthAbility.cpp" />
+    <ClCompile Include="..\src\Ingredient.cpp" />
     <ClCompile Include="..\src\main.cpp" />
     <ClCompile Include="..\src\PoisonEffect.cpp" />
     <ClCompile Include="..\src\RegenEffect.cpp" />
@@ -59,6 +60,7 @@
     <ClInclude Include="..\include\EffectFactory.h" />
     <ClInclude Include="..\include\Encounter.h" />
     <ClInclude Include="..\include\HealthAbility.h" />
+    <ClInclude Include="..\include\Ingredient.h" />
     <ClInclude Include="..\include\PoisonEffect.h" />
     <ClInclude Include="..\include\RegenEffect.h" />
     <ClInclude Include="..\include\SaveManager.h" />

@@ -14,4 +14,5 @@ public:
                   bool swapsEnemyWords = false);
 
     void use(Character& user, Character& target, float damageReduction = 0.0f) const override;
+    std::unique_ptr<Ability> cloneWeakened(int newId) const override;
 };

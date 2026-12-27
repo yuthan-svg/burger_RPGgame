@@ -14,4 +14,5 @@ public:
 	static void init();
 	static const Ability& getById(int id);
 	static bool exists(int id);
+	static int getWeakenedAbilityId(int originalId);
 };

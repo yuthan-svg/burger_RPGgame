@@ -47,6 +47,16 @@ void Ability::applyEffectsTo(Character& target) const {
     }
 }
 
+std::vector<EffectInfo> Ability::makeWeakenedEffects() const {
+    std::vector<EffectInfo> weakened = appliedEffect;
+    for (EffectInfo& eff : weakened) {
+        if (eff.duration > 1) {
+            eff.duration -= 1; // скорочуємо тривалість ефекту на 1 хід (мінімум 1)
+        }
+    }
+    return weakened;
+}
+
 const std::string& Ability::getName() const { return name; }
 const std::string& Ability::getWord() const { return word; }
 int Ability::getStaminaCost() const { return staminaCost; }

@@ -13,3 +13,8 @@ void CleanseHealAbility::use(Character& user, Character& target, float damageRed
     HealthAbility::use(user, target, damageReduction);
     user.reduceHarmfulEffects(1);
 }
+
+std::unique_ptr<Ability> CleanseHealAbility::cloneWeakened(int newId) const {
+    int weakPower = std::max(1, static_cast<int>(power * 0.65f));
+    return std::make_unique<CleanseHealAbility>(newId, name, word, weakPower, staminaCost, wordLevel);
+}

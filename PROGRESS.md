@@ -1,8 +1,8 @@
 # PROGRESS — Журнал прогресу та рішень
 
 ## Поточний стан
-- **Завершено:** Задачі 1–4 (C++ ядро + `pybind11`) + Задача 5 (Бета-версія на `pygame-ce` — грабельний 1v1 десктопний застосунок!).
-- **Наступна задача:** Задача 6 (`Ingredient`, `HeroBurger`, 3 боси, `CampaignMap`, `SaveManager`).
+- **Завершено:** Усі Задачі 1–7 (повна грабельна версія: C++20 ООП-ядро + `Campaign`/`Encounter`/`SaveManager` + `pybind11` + ретро-піксельний Python `pygame-ce` інтерфейс із картою 6 боїв, крадіжкою здібностей, збереженням та режимом Дуель 1v1).
+- **Наступний крок:** Фінальне тестування балансу, за бажанням додавання власних PNG у `data/sprites/` та підготовка звіту до захисту курсової.
 
 ---
 
@@ -78,7 +78,7 @@
 
 ### [Задача 5 — Завершено] Бета фронтенду на Python (`pygame-ce`) — Екран бою 1v1
 - **Додано [ui_draw.py](file:///d:/cursova/frontend/ui_draw.py):**
-  - Стилізована темна палітра, смужки HP/Stamina/Timer, бейджі активних ефектів (`BURN`, `POISON` із рівнем і ходами), посимвольна підсвітка введених літер (зелений/червоний) та процедурні спрайти `Hero Burger`, `Hot-Dog Boss` і `Minion Fries`.
+  - Стилізована палітра, смужки HP/Stamina/Timer, бейджі активних ефектів, посимвольна підсвітка введених літер та завантаження PNG-спрайтів персонажів із `data/sprites/`.
 - **Додано [main.py](file:///d:/cursova/frontend/main.py):**
   - Повноцінне десктопне вікно `1120x680` (60 FPS) на `pygame-ce`, підключене до C++ `rpg_core`.
   - Екран вибору суперника (Моб або Бос), спільний 5-секундний таймер раунду, 5 карток здібностей зі словами зверху (ульта `mega smash` щораунду змінює слово!), миттєвий друк без натискання цифр `1–5` + `Backspace`, екран відсоткового захисту на ході бота з живим підрахунком `%` блоку, тряска при ударі, спливаючі цифри шкоди/лікування, лог бою та екран перемоги/поразки.
@@ -100,3 +100,22 @@
 - **Оновлено `Battle`, `BossAI`, `bindings.cpp`, `CMakeLists.txt`, `BurgerRPG.vcxproj` та `frontend/`:** усі 4 суперники доступні для вибору й тестування у вікні `pygame-ce`.
 - **Додано кулдаун ультимативних здібностей (`ULTIMATE_COOLDOWN = 2`):** усі ульти (`Level3`) і у гравця, і у босів можна застосовувати раз на 2 ходи (`Character::abilityCooldowns`, перевірка всередині `canUse()`, відображення `COOLDOWN: 1t` на картці в UI).
 - **Додано довідник [CHARACTERS_GUIDE.txt](file:///d:/cursova/CHARACTERS_GUIDE.txt) та двокроковий вибір бійця (`За кого грати` -> `Проти кого грати`) у [main.py](file:///d:/cursova/frontend/main.py):** тепер можна грати за будь-кого з 4 бійців (`Hero Sandwich`, `Burger`, `Hot-Dog`, `Sushi Duo`) проти будь-кого з 4 суперників (`Minion Fries`, `Burger Boss`, `Hot-Dog Boss`, `Sushi Duo`); якщо гравець ультою Хот-дога або Суші ускладнює/міняє слова боту, бот має 35% шанс збитися при друці на наступному ході.
+
+### [Задачі 6 і 7 — Завершено] Карта проходження (6 боїв + крадіжка здібностей), `SaveManager` та піксельний UI
+- **Реалізовано [Encounter.h](file:///d:/cursova/backend/include/Encounter.h), [Encounter.cpp](file:///d:/cursova/backend/src/Encounter.cpp), [SaveManager.h](file:///d:/cursova/backend/include/SaveManager.h), [SaveManager.cpp](file:///d:/cursova/backend/src/SaveManager.cpp), [Campaign.h](file:///d:/cursova/backend/include/Campaign.h), [Campaign.cpp](file:///d:/cursova/backend/src/Campaign.cpp):**
+  - Драбинка з 6 етапів: `Fries I -> Burger Boss -> Fries II -> Hot-Dog Boss -> Fries III -> Sushi Duo`.
+  - Перемога над мобом підвищує рівень (`+Max HP`, `+Base DMG`), перемога над босом автоматично краде його фірмову здібність (`Patty Smash`, `Grill Flame`, `Wasabi Strike`) у слоти героя (до 5 здібностей).
+  - Прогрес автоматично зберігається у `data/save.txt` і завантажується при запуску гри.
+- **Оновлено [CMakeLists.txt](file:///d:/cursova/CMakeLists.txt) та [bindings.cpp](file:///d:/cursova/backend/src/bindings.cpp):** `Encounter` та `Campaign` підключено до Python.
+- **Перероблено візуал на піксель-арт у [ui_draw.py](file:///d:/cursova/frontend/ui_draw.py) та [main.py](file:///d:/cursova/frontend/main.py):**
+  - Вертикальне головне меню (`Campaign`, `New Campaign`, `Free Duel 1v1`, `Quit Game`) з керуванням мишкою або стрілками.
+  - Екран карти проходження з 6 вузлами, піксельними фігурками ворогів і панеллю прокачки героя.
+  - Завантаження готових PNG-спрайтів персонажів із папки `data/sprites/` ([README_SPRITES.txt](file:///d:/cursova/data/sprites/README_SPRITES.txt)).
+
+### [Баланс та візуальні правки — Завершено]
+- **Темно-зелена піксельна тема UI** у [ui_draw.py](file:///d:/cursova/frontend/ui_draw.py) та [main.py](file:///d:/cursova/frontend/main.py).
+- **Ослаблення вкрадених здібностей босів (патерн Prototype — `Ability::cloneWeakened`)**: при передачі здібності боса герою (`Campaign::transferWeakenedBossAbility` + `AbilityDatabase::getWeakenedAbilityId`) її `power` зменшується до `65%`, а тривалість ефектів `> 1` скорочується на 1 хід.
+- **Ультимативна здібність завжди остання:** і в `Character::learnAbility()`, і в `Campaign` застосовано `std::stable_partition`, який завжди тримає ультимативну здібність (`Level3`) в останньому слоті.
+- **Баланс боїв:** регенерацію стаміни всіх персонажів зменшено вдвічі (`8..13` замість `15..25`), а босів посилено (`Burger Boss`: 165 HP / 12 DMG, `Hot-Dog Boss`: 190 HP / 14 DMG, `Sushi Duo`: 220 HP / 15 DMG).
+- **Ульта `Sushi Duo` (приховування половини слова) та чистий заголовок меню:** замість обміну слів ульта Суші на раунд після стану ховає другу половину кожного слова на картках (`"mint"` -> `"mi"`), щоб гравець дописував слово по пам'яті; прибрано підзаголовок `C++ OOP CORE + PYTHON PIXEL EDITION` із головного меню.
+- **Клас `Ingredient` та 4 візуальні стадії Бутерброда ([Ingredient.h](file:///d:/cursova/backend/include/Ingredient.h), [Campaign.cpp](file:///d:/cursova/backend/src/Campaign.cpp)):** після перемоги над кожним босом герой отримує його інгредієнт (`Beef Patty`, `Spicy Sausage`, `Wasabi Roll`), який дає бонус до статів, відкриває ослаблену здібність цього боса та змінює PNG-спрайт героя (`sandwich.png` -> `sandwich_1.png` -> `sandwich_2.png` -> `sandwich_3.png`) на карті, у меню та в бою.

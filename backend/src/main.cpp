@@ -87,21 +87,21 @@ int main() {
     }
     std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
 
-    Character player("Hero Sandwich", 130, 10, 100, 22);
+    Character player("Hero Sandwich", 130, 10, 100, 11);
     player.learnAbility(1);  // Basic Attack (Level 1)
     player.learnAbility(10); // Grease Spit (Level 2)
     player.learnAbility(4);  // Quick Bite (Level 2)
     player.learnAbility(12); // Patty Smash (Level 3)
 
-    Character enemy("Minion Fries", 85, 6, 60, 15);
+    Character enemy("Minion Fries", 85, 6, 60, 8);
     if (mode == 2) {
-        enemy = Character("Burger Boss", 135, 9, 100, 22);
+        enemy = Character("Burger Boss", 165, 12, 110, 11);
         for (int id : { 1, 10, 11, 12 }) enemy.learnAbility(id);
     } else if (mode == 3) {
-        enemy = Character("Hot-Dog Boss", 145, 10, 100, 24);
+        enemy = Character("Hot-Dog Boss", 190, 14, 120, 12);
         for (int id : { 1, 20, 21, 22 }) enemy.learnAbility(id);
     } else if (mode == 4) {
-        enemy = Character("Sushi Duo", 150, 9, 110, 25);
+        enemy = Character("Sushi Duo", 220, 15, 130, 13);
         for (int id : { 1, 30, 31, 32 }) enemy.learnAbility(id);
     } else {
         for (int id : { 1, 2 }) enemy.learnAbility(id);

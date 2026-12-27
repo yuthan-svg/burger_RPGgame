@@ -31,6 +31,7 @@ protected:
     std::vector<EffectInfo> appliedEffect;
 
     void applyEffectsTo(Character& target) const;
+    std::vector<EffectInfo> makeWeakenedEffects() const;
 
 public:
     Ability(int id,
@@ -44,6 +45,9 @@ public:
             bool swapsEnemyWords = false);
 
     virtual void use(Character& user, Character& target, float damageReduction = 0.0f) const = 0;
+
+    // Створює ослаблену копію здібності, коли герой краде її у боса
+    virtual std::unique_ptr<Ability> cloneWeakened(int newId) const = 0;
 
     int getId() const;
     const std::string& getName() const;

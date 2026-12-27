@@ -1,28 +1,34 @@
+import os
 import pygame
 import rpg_core
 
-# Color Palette
-BG_COLOR = (20, 24, 36)
-PANEL_BG = (31, 37, 54)
-PANEL_BORDER = (58, 69, 98)
-CARD_BG = (36, 43, 64)
-CARD_DISABLED_BG = (26, 30, 44)
-CARD_MATCH_BORDER = (74, 222, 128)
+# Retro 16-bit Pixel Palette (Dark Green Theme)
+BG_COLOR = (14, 30, 20)
+BG_TILE = (19, 38, 26)
+FLOOR_DARK = (21, 43, 30)
+FLOOR_LIGHT = (27, 54, 38)
+
+PANEL_BG = (22, 44, 32)
+PANEL_SHADOW = (7, 16, 11)
+PANEL_BORDER = (72, 124, 90)
+CARD_BG = (28, 54, 39)
+CARD_DISABLED_BG = (17, 32, 23)
+CARD_MATCH_BORDER = (110, 242, 154)
 CARD_ULT_BORDER = (250, 204, 21)
 
-TEXT_PRIMARY = (241, 245, 249)
-TEXT_MUTED = (148, 163, 184)
+TEXT_PRIMARY = (241, 248, 243)
+TEXT_MUTED = (148, 178, 158)
 TEXT_GREEN = (74, 222, 128)
 TEXT_RED = (248, 113, 113)
-TEXT_AMBER = (251, 191, 36)
+TEXT_AMBER = (250, 204, 21)
 TEXT_BLUE = (56, 189, 248)
 
 HP_COLOR = (34, 197, 94)
 HP_LOW_COLOR = (239, 68, 68)
 STAMINA_COLOR = (56, 189, 248)
-TIMER_COLOR = (251, 191, 36)
+TIMER_COLOR = (250, 204, 21)
 TIMER_DANGER = (239, 68, 68)
-BAR_BG = (15, 18, 28)
+BAR_BG = (10, 22, 15)
 
 EFFECT_STYLES = {
     rpg_core.EffectType.Burn: ("BURN", (154, 52, 18), (251, 146, 60)),
@@ -31,6 +37,48 @@ EFFECT_STYLES = {
     rpg_core.EffectType.Stun: ("STUN", (113, 63, 18), (250, 204, 21)),
     rpg_core.EffectType.Bleed: ("BLEED", (136, 19, 55), (251, 113, 133)),
 }
+
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SPRITES_DIR = os.path.join(PROJECT_ROOT, "data", "sprites")
+_SPRITE_CACHE: dict[tuple[str, int], pygame.Surface] = {}
+_BG_CACHE: dict[str, pygame.Surface | None] = {}
+
+
+def draw_pixel_box(
+    surface: pygame.Surface,
+    rect: pygame.Rect,
+    bg_color: tuple[int, int, int] = PANEL_BG,
+    border_color: tuple[int, int, int] = PANEL_BORDER,
+    border_w: int = 3,
+    shadow_offset: int = 4,
+) -> None:
+    if shadow_offset > 0:
+        pygame.draw.rect(surface, PANEL_SHADOW, (rect.x + shadow_offset, rect.y + shadow_offset, rect.width, rect.height))
+    pygame.draw.rect(surface, bg_color, rect)
+    pygame.draw.rect(surface, border_color, rect, width=border_w)
+
+
+def draw_pixel_background(surface: pygame.Surface, bg_name: str = "arena_bg") -> None:
+    if bg_name not in _BG_CACHE:
+        path = os.path.join(SPRITES_DIR, f"{bg_name}.png")
+        if os.path.isfile(path):
+            img = pygame.image.load(path).convert()
+            _BG_CACHE[bg_name] = pygame.transform.scale(img, surface.get_size())
+        else:
+            _BG_CACHE[bg_name] = None
+
+    if _BG_CACHE[bg_name] is not None:
+        surface.blit(_BG_CACHE[bg_name], (0, 0))
+        return
+
+    w, h = surface.get_size()
+    surface.fill(BG_COLOR)
+    tile = 32
+    for y in range(0, h, tile):
+        for x in range(0, w, tile):
+            if ((x // tile) + (y // tile)) % 2 == 0:
+                c = FLOOR_LIGHT if y >= 270 and bg_name == "arena_bg" else BG_TILE
+                pygame.draw.rect(surface, c, (x, y, tile, tile))
 
 
 def draw_bar(
@@ -43,15 +91,27 @@ def draw_bar(
     font: pygame.font.Font,
 ) -> None:
     ratio = max(0.0, min(1.0, value / max_value)) if max_value > 0 else 0.0
-    pygame.draw.rect(surface, BAR_BG, rect, border_radius=8)
-    if ratio > 0:
-        fill_rect = pygame.Rect(rect.x, rect.y, max(6, int(rect.width * ratio)), rect.height)
-        pygame.draw.rect(surface, fill_color, fill_rect, border_radius=8)
-    pygame.draw.rect(surface, PANEL_BORDER, rect, width=2, border_radius=8)
+    pygame.draw.rect(surface, PANEL_SHADOW, (rect.x + 3, rect.y + 3, rect.width, rect.height))
+    pygame.draw.rect(surface, BAR_BG, rect)
+
+    inner_w = rect.width - 6
+    fill_w = int(inner_w * ratio)
+    if fill_w > 0:
+        seg_w = 12
+        for sx in range(0, fill_w, seg_w):
+            w = min(seg_w - 2, fill_w - sx)
+            if w > 0:
+                pygame.draw.rect(surface, fill_color, (rect.x + 3 + sx, rect.y + 3, w, rect.height - 6))
+
+    pygame.draw.rect(surface, PANEL_BORDER, rect, width=2)
 
     if label:
+        shadow = font.render(label, True, PANEL_SHADOW)
         txt = font.render(label, True, TEXT_PRIMARY)
-        surface.blit(txt, (rect.centerx - txt.get_width() // 2, rect.centery - txt.get_height() // 2))
+        tx = rect.centerx - txt.get_width() // 2
+        ty = rect.centery - txt.get_height() // 2
+        surface.blit(shadow, (tx + 1, ty + 1))
+        surface.blit(txt, (tx, ty))
 
 
 def draw_effect_badges(
@@ -64,114 +124,41 @@ def draw_effect_badges(
     cursor_x = x
     for eff in effects:
         name, bg, border = EFFECT_STYLES.get(eff.type, ("EFF", PANEL_BG, PANEL_BORDER))
-        text = f"{name} L{eff.power} ({eff.remaining}t)"
+        text = f"{name} L{eff.power}:{eff.remaining}t"
         surf = font.render(text, True, TEXT_PRIMARY)
         badge = pygame.Rect(cursor_x, y, surf.get_width() + 14, surf.get_height() + 8)
-        pygame.draw.rect(surface, bg, badge, border_radius=6)
-        pygame.draw.rect(surface, border, badge, width=2, border_radius=6)
+        draw_pixel_box(surface, badge, bg, border, border_w=2, shadow_offset=2)
         surface.blit(surf, (badge.x + 7, badge.y + 4))
         cursor_x += badge.width + 6
 
 
-def draw_sandwich(surface: pygame.Surface, cx: int, cy: int, bob_y: float = 0.0) -> None:
-    y = int(cy + bob_y)
-    pygame.draw.ellipse(surface, (12, 15, 24), (cx - 60, cy + 52, 120, 20))
-    # Bottom toast
-    pygame.draw.rect(surface, (222, 168, 104), (cx - 56, y + 20, 112, 22), border_radius=8)
-    # Cheese + lettuce filling
-    pygame.draw.rect(surface, (74, 222, 128), (cx - 58, y + 12, 116, 10), border_radius=5)
-    pygame.draw.rect(surface, (250, 204, 21), (cx - 54, y + 4, 108, 10), border_radius=4)
-    # Top toast slice
-    pygame.draw.rect(surface, (238, 186, 118), (cx - 56, y - 34, 112, 42), border_radius=10)
-    pygame.draw.rect(surface, (184, 126, 62), (cx - 56, y - 34, 112, 42), width=3, border_radius=10)
-    # Hero eyes
-    pygame.draw.circle(surface, (20, 24, 36), (cx - 18, y - 12), 6)
-    pygame.draw.circle(surface, (20, 24, 36), (cx + 18, y - 12), 6)
-    pygame.draw.circle(surface, TEXT_PRIMARY, (cx - 16, y - 14), 2)
-    pygame.draw.circle(surface, TEXT_PRIMARY, (cx + 20, y - 14), 2)
+def get_sprite(sprite_key: str, size: int = 128) -> pygame.Surface:
+    cache_key = (sprite_key, size)
+    if cache_key in _SPRITE_CACHE:
+        return _SPRITE_CACHE[cache_key]
+
+    png_path = os.path.join(SPRITES_DIR, f"{sprite_key}.png")
+    if not os.path.isfile(png_path):
+        png_path = os.path.join(SPRITES_DIR, "sandwich.png")
+    raw = pygame.image.load(png_path).convert_alpha()
+    scaled = pygame.transform.scale(raw, (size, size))
+    _SPRITE_CACHE[cache_key] = scaled
+    return scaled
 
 
-def draw_burger(surface: pygame.Surface, cx: int, cy: int, bob_y: float = 0.0) -> None:
-    y = int(cy + bob_y)
-    pygame.draw.ellipse(surface, (12, 15, 24), (cx - 65, cy + 52, 130, 22))
-    pygame.draw.rect(surface, (217, 148, 72), (cx - 58, y + 26, 116, 24), border_radius=10)
-    pygame.draw.rect(surface, (112, 54, 34), (cx - 64, y + 8, 128, 22), border_radius=10)
-    pygame.draw.polygon(
-        surface,
-        (250, 204, 21),
-        [(cx - 60, y + 6), (cx + 60, y + 6), (cx + 46, y + 18), (cx + 10, y + 12), (cx - 20, y + 20), (cx - 54, y + 12)],
-    )
-    pygame.draw.ellipse(surface, (232, 162, 82), (cx - 60, y - 46, 120, 62))
-    for sx, sy in [(-28, -32), (-4, -38), (22, -32), (-14, -23), (14, -23)]:
-        pygame.draw.ellipse(surface, (254, 243, 199), (cx + sx, y + sy, 9, 5))
-    # Angry boss eyes
-    pygame.draw.circle(surface, (20, 24, 36), (cx - 20, y - 8), 7)
-    pygame.draw.circle(surface, (20, 24, 36), (cx + 20, y - 8), 7)
-    pygame.draw.line(surface, (20, 24, 36), (cx - 30, y - 18), (cx - 10, y - 12), 4)
-    pygame.draw.line(surface, (20, 24, 36), (cx + 30, y - 18), (cx + 10, y - 12), 4)
-
-
-def draw_hotdog(surface: pygame.Surface, cx: int, cy: int, bob_y: float = 0.0) -> None:
-    y = int(cy + bob_y)
-    pygame.draw.ellipse(surface, (12, 15, 24), (cx - 72, cy + 52, 144, 22))
-    pygame.draw.rect(surface, (224, 158, 78), (cx - 66, y - 22, 132, 62), border_radius=26)
-    pygame.draw.rect(surface, (185, 62, 48), (cx - 78, y - 10, 156, 36), border_radius=18)
-    pts = [(cx - 56 + i * 14, y + (2 if i % 2 == 0 else 14)) for i in range(9)]
-    pygame.draw.lines(surface, (250, 204, 21), False, pts, 5)
-    pygame.draw.rect(surface, (238, 176, 98), (cx - 64, y + 18, 128, 24), border_radius=12)
-    pygame.draw.circle(surface, (20, 24, 36), (cx - 22, y - 18), 7)
-    pygame.draw.circle(surface, (20, 24, 36), (cx + 22, y - 18), 7)
-    pygame.draw.circle(surface, TEXT_RED, (cx - 22, y - 18), 3)
-    pygame.draw.circle(surface, TEXT_RED, (cx + 22, y - 18), 3)
-
-
-def draw_sushi_duo(surface: pygame.Surface, cx: int, cy: int, bob_y: float = 0.0) -> None:
-    y = int(cy + bob_y)
-    pygame.draw.ellipse(surface, (12, 15, 24), (cx - 78, cy + 52, 156, 22))
-    # Sushi 2 (Helper Maki Roll - behind/right)
-    hx, hy = cx + 38, y + 4
-    pygame.draw.rect(surface, (25, 35, 28), (hx - 34, hy - 26, 68, 58), border_radius=14)
-    pygame.draw.ellipse(surface, (241, 245, 249), (hx - 30, hy - 32, 60, 26))
-    pygame.draw.ellipse(surface, (74, 222, 128), (hx - 12, hy - 25, 24, 12))
-    pygame.draw.circle(surface, TEXT_PRIMARY, (hx - 10, hy + 2), 4)
-    pygame.draw.circle(surface, TEXT_PRIMARY, (hx + 10, hy + 2), 4)
-
-    # Sushi 1 (Poison Attacker Roll - front/left)
-    ax, ay = cx - 32, y + 10
-    pygame.draw.rect(surface, (241, 245, 249), (ax - 42, ay - 8, 84, 38), border_radius=14)
-    pygame.draw.rect(surface, (249, 115, 22), (ax - 46, ay - 24, 92, 24), border_radius=12)
-    pygame.draw.rect(surface, (25, 35, 28), (ax - 12, ay - 24, 24, 54))
-    pygame.draw.circle(surface, (20, 24, 36), (ax - 18, ay + 8), 5)
-    pygame.draw.circle(surface, (20, 24, 36), (ax + 18, ay + 8), 5)
-
-
-def draw_fries(surface: pygame.Surface, cx: int, cy: int, bob_y: float = 0.0) -> None:
-    y = int(cy + bob_y)
-    pygame.draw.ellipse(surface, (12, 15, 24), (cx - 52, cy + 52, 104, 20))
-    for sx, sy, sw, sh in [(-30, -48, 14, 54), (-14, -56, 14, 62), (2, -52, 14, 58), (18, -46, 14, 52)]:
-        pygame.draw.rect(surface, (250, 204, 21), (cx + sx, y + sy, sw, sh), border_radius=4)
-    pygame.draw.polygon(
-        surface,
-        (220, 38, 38),
-        [(cx - 46, y - 10), (cx + 46, y - 10), (cx + 36, y + 48), (cx - 36, y + 48)],
-    )
-    pygame.draw.circle(surface, TEXT_PRIMARY, (cx - 14, y + 16), 7)
-    pygame.draw.circle(surface, TEXT_PRIMARY, (cx + 14, y + 16), 7)
-    pygame.draw.circle(surface, (20, 24, 36), (cx - 14, y + 16), 3)
-    pygame.draw.circle(surface, (20, 24, 36), (cx + 14, y + 16), 3)
-
-
-def draw_character_sprite(surface: pygame.Surface, sprite_key: str, cx: int, cy: int, bob_y: float = 0.0) -> None:
-    if sprite_key == "sandwich":
-        draw_sandwich(surface, cx, cy, bob_y)
-    elif sprite_key == "burger":
-        draw_burger(surface, cx, cy, bob_y)
-    elif sprite_key == "hotdog":
-        draw_hotdog(surface, cx, cy, bob_y)
-    elif sprite_key == "sushi":
-        draw_sushi_duo(surface, cx, cy, bob_y)
-    else:
-        draw_fries(surface, cx, cy, bob_y)
+def draw_character_sprite(
+    surface: pygame.Surface,
+    sprite_key: str,
+    cx: int,
+    cy: int,
+    bob_y: float = 0.0,
+    size: int = 128,
+) -> None:
+    shadow_w = int(size * 0.72)
+    pygame.draw.rect(surface, PANEL_SHADOW, (cx - shadow_w // 2, cy + size // 2 - 6, shadow_w, 12))
+    snap_bob = int(bob_y // 2) * 2
+    img = get_sprite(sprite_key, size)
+    surface.blit(img, (cx - size // 2, cy - size // 2 + snap_bob))
 
 
 def draw_highlighted_word(

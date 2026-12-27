@@ -51,7 +51,7 @@ void Battle::initBaseAbilityWords() {
 void Battle::refreshPlayerTurnWords() {
     currentTurnWords = baseAbilityWords;
     wordsHarderActive = false;
-    wordsSwappedActive = false;
+    wordsMaskedActive = false;
 
     // 1. Дебаф Хот-дога: на 1 раунд усі слова стають на +1 рівень важчими (Level3 -> Level4)
     if (harderWordsNextTurn) {
@@ -70,20 +70,10 @@ void Battle::refreshPlayerTurnWords() {
         wordsHarderActive = true;
     }
 
-    // 2. Дебаф Суші: на 1 активний раунд (після стану) слова міняються місцями між здібностями
-    if (swapWordsNextTurn) {
-        const auto& ids = player.getAbilityIds();
-        if (ids.size() >= 2) {
-            std::vector<std::string> ordered;
-            for (int id : ids) {
-                ordered.push_back(currentTurnWords[id]);
-            }
-            for (size_t i = 0; i < ids.size(); ++i) {
-                currentTurnWords[ids[(i + 1) % ids.size()]] = ordered[i];
-            }
-        }
-        swapWordsNextTurn = false;
-        wordsSwappedActive = true;
+    // 2. Дебаф Суші: на 1 активний раунд (після стану) ховається друга половина кожного слова
+    if (maskWordsNextTurn) {
+        maskWordsNextTurn = false;
+        wordsMaskedActive = true;
     }
 }
 
@@ -350,12 +340,12 @@ TurnResult Battle::resolveEnemyTurn(float defenseRatio) {
         enemyHelperShield = HELPER_SHIELD_BONUS;
     }
 
-    // Якщо ульта боса змінює складність або порядок слів гравця
+    // Якщо ульта боса змінює складність або ховає половину слів гравця
     if (ability.doesUpgradeEnemyWords()) {
         harderWordsNextTurn = true;
     }
     if (ability.doesSwapEnemyWords()) {
-        swapWordsNextTurn = true;
+        maskWordsNextTurn = true;
     }
 
     result.success = true;
@@ -401,7 +391,7 @@ BattleState Battle::getState() const { return state; }
 int Battle::getTurnNumber() const { return turnNumber; }
 float Battle::getRoundTime() const { return ROUND_TIME; }
 bool Battle::areWordsHarderThisTurn() const { return wordsHarderActive; }
-bool Battle::areWordsSwappedThisTurn() const { return wordsSwappedActive; }
+bool Battle::areWordsMaskedThisTurn() const { return wordsMaskedActive; }
 
 const std::map<int, std::string>& Battle::getCurrentTurnWords() const {
     return currentTurnWords;

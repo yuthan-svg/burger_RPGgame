@@ -77,3 +77,4 @@ Release/
 *.opendb
 __pycache__/
 *.pyc
+data/save.txt

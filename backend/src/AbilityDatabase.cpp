@@ -82,6 +82,18 @@ bool AbilityDatabase::exists(int id) {
     return it != allAbility.end() && it->second != nullptr;
 }
 
+int AbilityDatabase::getWeakenedAbilityId(int originalId) {
+    static constexpr int WEAKENED_OFFSET = 100;
+    int baseId = (originalId >= WEAKENED_OFFSET) ? (originalId - WEAKENED_OFFSET) : originalId;
+    int weakId = baseId + WEAKENED_OFFSET;
+
+    if (!exists(weakId)) {
+        const Ability& bossAbility = getById(baseId);
+        add(bossAbility.cloneWeakened(weakId));
+    }
+    return weakId;
+}
+
 void AbilityDatabase::add(std::unique_ptr<Ability> ability)
 {
     if (!ability) {

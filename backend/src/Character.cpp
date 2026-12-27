@@ -170,6 +170,11 @@ bool Character::learnAbility(int abilityId) {
 		return false;
 	}
 	abilityIds.push_back(abilityId);
+
+	// Ультимативна здібність (Level3) завжди ставиться останньою в списку
+	std::stable_partition(abilityIds.begin(), abilityIds.end(), [](int id) {
+		return AbilityDatabase::getById(id).getWordLevel() != WordDifficulty::Level3;
+	});
 	return true;
 }
 

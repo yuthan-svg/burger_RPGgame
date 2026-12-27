@@ -17,3 +17,9 @@ void HealthAbility::use(Character& user, Character& /*target*/, float /*damageRe
     }
     applyEffectsTo(user);
 }
+
+std::unique_ptr<Ability> HealthAbility::cloneWeakened(int newId) const {
+    int weakPower = (power > 0) ? std::max(1, static_cast<int>(power * 0.65f)) : 0;
+    return std::make_unique<HealthAbility>(
+        newId, name, word, weakPower, staminaCost, wordLevel, makeWeakenedEffects());
+}

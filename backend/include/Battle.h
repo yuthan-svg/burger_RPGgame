@@ -57,9 +57,9 @@ private:
     std::map<int, std::string> baseAbilityWords;
     std::map<int, std::string> currentTurnWords;
     bool harderWordsNextTurn = false;
-    bool swapWordsNextTurn = false;
+    bool maskWordsNextTurn = false;
     bool wordsHarderActive = false;
-    bool wordsSwappedActive = false;
+    bool wordsMaskedActive = false;
 
     // Додатковий захист на наступний удар після Helper Roll (другий Суші приймає удар)
     float playerHelperShield = 0.0f;
@@ -92,6 +92,6 @@ public:
     const std::map<int, std::string>& getCurrentTurnWords() const;
     std::string getAbilityWordForTurn(int abilityId) const;
     bool areWordsHarderThisTurn() const;
-    bool areWordsSwappedThisTurn() const;
+    bool areWordsMaskedThisTurn() const;
     bool isFinished() const;
 };
